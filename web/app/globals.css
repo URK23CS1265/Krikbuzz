@@ -1,0 +1,164 @@
+@layer theme, base, openui, components, utilities;
+@import "tailwindcss";
+@import "@openuidev/react-ui/layered/styles/index.css";
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-marigold: var(--marigold);
+  --color-wicket: var(--wicket);
+  --color-good: var(--good);
+}
+
+@layer base {
+  body { background: var(--page); color: var(--ink); font-family: var(--font-anek), sans-serif; font-size: 16px; line-height: 1.45; }
+  h1 { font-size: 28px; font-weight: 700; line-height: 1.15; }
+  h2 { font-size: 19px; font-weight: 650; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+}
+
+@layer components {
+  .phone { max-width: 440px; margin: 0 auto; padding: 12px 12px 40px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .condensed { font-stretch: 75%; font-variant-numeric: tabular-nums; }
+  .board { background: var(--ink); color: #fff; border-radius: 14px; padding: 16px; }
+  .team { font-size: 18px; font-weight: 600; }
+  .bigscore { font-size: 72px; font-weight: 750; line-height: 0.95; }
+
+  /* Signature element: the over strip. One slot per legal ball; wides and no-balls sit narrow between. */
+  .strip { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; padding: 0; margin: 0; }
+  .slot { width: 38px; height: 40px; border-radius: 6px; display: grid; place-items: center; font-weight: 700; font-size: 17px; background: var(--page); color: var(--ink); border: 1px solid var(--line); }
+  .slot.empty { background: transparent; border-style: dashed; }
+  .slot.extra { width: 34px; font-size: 14px; border-style: dotted; border-color: var(--quiet); }
+  /* Good to bad: pale green runs, green FOUR, gold SIX, red OUT. Every tile also has its letter or number. */
+  .slot.run { background: var(--goodSoft); border-color: var(--goodSoft); }
+  .slot.four { background: var(--good); border-color: var(--good); color: #fff; }
+  .slot.six { background: var(--marigold); border-color: var(--marigold); }
+  .slot.new { animation: slam 420ms steps(6) both; }
+  @keyframes slam { 0% { transform: translateY(-46px) scale(2.2); } 60% { transform: translateY(4px) scale(0.9); } 100% { transform: none; } }
+
+  .tone { display: inline-block; border-radius: 6px; padding: 0.1em 0.5em; font-weight: 700; }
+  .tone-good { background: var(--good); color: #fff; }
+  .tone-warn { background: var(--marigold); color: var(--ink); }
+  .tone-bad { background: var(--wicket); color: #fff; }
+
+  .pixel { image-rendering: pixelated; display: block; }
+  .lane { width: 100%; height: 66px; margin: -12px 0 -1px; }
+  .bump { display: inline-block; animation: bump 360ms steps(5); }
+  @keyframes bump { 0% { transform: translateY(-14px); } 50% { transform: translateY(5px); } 100% { transform: none; } }
+  .board.four { box-shadow: 0 0 0 5px var(--good); }
+  .board.six { box-shadow: 0 0 0 5px var(--marigold); }
+  .board.out { box-shadow: 0 0 0 5px var(--wicket); }
+
+  .state { border-radius: 6px; padding: 4px 10px; font-weight: 700; font-size: 15px; color: #fff; background: var(--quiet); }
+  .state.good { background: var(--good); }
+  .state.warn { background: var(--marigold); color: var(--ink); }
+  .state.bad { background: var(--wicket); }
+  .slot.out { background: var(--wicket); border-color: var(--wicket); color: #fff; }
+  .board .slot.empty { border-color: #8b96b3; }
+
+  .bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--line); gap: 2px; }
+  .bar span { transition: width 300ms ease; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 0; text-align: right; font-variant-numeric: tabular-nums; }
+  th { font-weight: 500; color: var(--quiet); font-size: 13px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+
+  .key { min-height: 56px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 700; font-size: 20px; font-family: inherit; }
+  .key:active:not(:disabled) { background: var(--page); }
+  .key:disabled { opacity: 0.4; }
+  .key.run { background: var(--goodSoft); border-color: var(--goodSoft); }
+  .key.four { background: var(--good); border-color: var(--good); color: #fff; }
+  .key.six { background: var(--marigold); border-color: var(--marigold); }
+  .key.out { background: var(--wicket); border-color: var(--wicket); color: #fff; }
+  .key.small { font-size: 16px; }
+
+  .link-btn { display: block; text-align: center; min-height: 48px; padding: 12px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 700; }
+  .team-btn { min-height: 132px; width: 100%; border: 0; border-radius: 14px; font: 700 26px/1.15 var(--font-anek), sans-serif; padding: 16px; }
+}
+
+/* PC layouts. Same content and rules as the phone, arranged for a wide screen, a mouse and a keyboard. */
+@media (min-width: 64rem) {
+  @layer components {
+    /* Match: a full-width night ground, then every ball, then the full cards. */
+    .match {
+      max-width: none; padding: 0 0 48px; display: grid; gap: 16px; align-items: stretch;
+      grid-template-columns: minmax(8px, 1fr) minmax(0, 530px) minmax(0, 530px) minmax(0, 340px) minmax(8px, 1fr);
+      grid-template-areas: ". head head head ." "hero hero hero hero hero" ". wall wall float ." ". wall wall extra ." ". bat bowl miss .";
+    }
+    .with-tabs { grid-template-areas: ". head head head ." "hero hero hero hero hero" ". wall wall extra ." ". bat bowl float ." ". bat bowl miss ."; }
+    .at-head { grid-area: head; } .at-wall { grid-area: wall; } .at-float { grid-area: float; } .at-extra { grid-area: extra; }
+    .at-bat { grid-area: bat; align-self: start; } .at-bowl { grid-area: bowl; align-self: start; } .at-miss { grid-area: miss; align-self: start; }
+    .match .at-head { padding-top: 14px; }
+    .hero, .hero .board { display: grid; grid-template-columns: subgrid; }
+    .hero { grid-area: hero; }
+    .hero .board { grid-column: 1 / -1; border-radius: 0; padding: 28px 0 0; row-gap: 0; }
+    .hero .board { position: relative; box-shadow: none; }
+    .hero .board::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+    .hero .board.four::after { box-shadow: inset 0 0 0 8px var(--good); }
+    .hero .board.six::after { box-shadow: inset 0 0 0 8px var(--marigold); }
+    .hero .board.out::after { box-shadow: inset 0 0 0 8px var(--wicket); }
+    .hero .team { grid-column: 2; font-size: 30px; }
+    .hero .total { grid-column: 2; font-size: 22px; }
+    .hero .bigscore { font-size: clamp(112px, 11.5vw, 184px); }
+    .hero .situation { grid-column: 3 / 5; grid-row: 1 / 3; align-self: center; }
+    .hero .situation .slot { width: 56px; height: 56px; font-size: 24px; }
+    .hero .situation .slot.extra { width: 50px; font-size: 18px; }
+    .hero .board > .lg\:block { grid-column: 1 / -1; }
+    .ground { width: 100%; height: 168px; margin-top: 20px; }
+
+    .wall { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 5px; }
+    .wall li { display: flex; flex-direction: column; gap: 4px; }
+    .wall .slot, .wall .slot.extra { width: 100%; height: 32px; font-size: 15px; border-radius: 4px; }
+    .wall .slot.extra { font-size: 12px; }
+    .over-no { text-align: center; font-size: 13px; color: var(--quiet); }
+    .over-runs { margin-top: auto; min-height: 26px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .wall .ahead { opacity: 0.55; }
+    tr.in { background: var(--goodSoft); }
+    .match td, .match th { padding: 6px clamp(3px, 0.55vw, 8px); }
+
+    /* Scorer desk: situation on the left, keypad in the middle, log on the right. */
+    .desk {
+      max-width: 1480px; padding: 20px 32px; display: grid; gap: 16px 24px; height: 100dvh; min-height: 660px;
+      grid-template-columns: clamp(290px, 24vw, 340px) minmax(0, 1fr) clamp(190px, 20vw, 280px);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-areas: "head head head" "side note log" "side pad log" "side keys log";
+    }
+    .at-board { grid-area: side; align-self: start; } .at-note { grid-area: note; font-size: 22px; } .at-pad { grid-area: pad; } .at-tools { grid-area: side; align-self: end; margin: 0; }
+    .at-log { grid-area: log; overflow: auto; }
+    .desk .at-head { gap: 16px; }
+    .desk .bigscore { font-size: 112px; }
+    .desk .at-pad { gap: 12px; }
+    .desk .key { font-size: 48px; position: relative; min-height: 96px; }
+    .desk .key.small { font-size: clamp(19px, 1.7vw, 24px); }
+    .desk .key:hover:not(:disabled) { outline: 3px solid var(--ink); outline-offset: -3px; }
+    .desk kbd { position: absolute; right: 10px; bottom: 8px; font: 700 15px/1 var(--font-anek), sans-serif; border: 1px solid currentColor; border-radius: 4px; padding: 4px 7px 2px; }
+    .at-keys { grid-area: keys; }
+
+    /* Voting: two equal halves facing each other. */
+    .vote { max-width: 1400px; min-height: 100dvh; padding: 40px 32px; justify-content: center; gap: 24px; }
+    .vote h1 { font-size: 48px; text-align: center; }
+    .faceoff { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .faceoff .team-btn { min-height: 56vh; font-size: clamp(40px, 5vw, 76px); }
+    .faceoff .team-btn:hover { outline: 6px solid var(--ink); outline-offset: -6px; }
+    .vote > p, .vote > .panel { align-self: center; }
+    .vote > .panel { width: min(100%, 960px); padding: 28px; font-size: 26px; text-align: center; }
+    .vote .bar { height: 56px; }
+    .vote .link-btn { align-self: center; padding-inline: 48px; }
+    .vote > button { align-self: center; }
+
+    .home { max-width: 1200px; padding: 48px 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .home h1, .home > p { grid-column: 1 / -1; }
+    .home h1 { font-size: 48px; }
+    .home .panel { padding: 24px; min-height: 150px; }
+    .home h2 { font-size: 24px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
