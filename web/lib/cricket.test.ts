@@ -56,6 +56,7 @@ test("chase words and tones: behind, won, lost, tied", () => {
   assert.deepEqual(at(2, 13, true), { text: "Match tied", tone: "warn" });
   assert.deepEqual(at(2, 14, true), { text: "Team lost by 1 run", tone: "bad" });
   assert.deepEqual(at(0, 14), { text: "Chase starts now", tone: "warn" });
+  assert.equal(chase(summarize(sixes(1), ["a", "b"]), "Team").text, "Batting first"); // first innings has no target
 });
 
 test("only batter fours, sixes and wickets animate; bowlers follow the over limits", () => {

@@ -36,13 +36,13 @@ export function momentOf(b?: Ball): Moment | undefined {
   return b.runs === 6 ? "six" : b.runs === 4 ? "four" : undefined;
 }
 
-export type Batter = { name: string; runs: number; balls: number; out?: Dismissal };
+export type Batter = { name: string; runs: number; balls: number; fours: number; sixes: number; out?: Dismissal };
 export type Bowler = { name: string; legal: number; runs: number; wickets: number };
 
 // shortcut: no runs off the bat on a no-ball, no extra runs on a wide, run-outs score no runs
 // and remove the striker. The real engine (Release 1) needs all of these.
 export function summarize(balls: Ball[], order: string[], target?: number) {
-  const batters: Batter[] = order.slice(0, 2).map((name) => ({ name, runs: 0, balls: 0 }));
+  const batters: Batter[] = order.slice(0, 2).map((name) => ({ name, runs: 0, balls: 0, fours: 0, sixes: 0 }));
   const bowlers = new Map<string, Bowler>();
   let [striker, other] = [0, 1];
   let runs = 0;
@@ -63,7 +63,11 @@ export function summarize(balls: Ball[], order: string[], target?: number) {
 
     const bat = batters[striker];
     if (b.extra !== "wd") bat.balls++;
-    if (!b.extra) bat.runs += b.runs;
+    if (!b.extra) {
+      bat.runs += b.runs;
+      if (b.runs === 4) bat.fours++;
+      if (b.runs === 6) bat.sixes++;
+    }
 
     if (b.wicket) {
       wickets++;
@@ -71,7 +75,7 @@ export function summarize(balls: Ball[], order: string[], target?: number) {
       lastOut = bat;
       if (b.wicket !== "Run out") bowler.wickets++;
       if (batters.length < order.length) {
-        striker = batters.push({ name: order[batters.length], runs: 0, balls: 0 }) - 1;
+        striker = batters.push({ name: order[batters.length], runs: 0, balls: 0, fours: 0, sixes: 0 }) - 1;
       }
     } else if (b.extra !== "wd" && b.extra !== "nb" && b.runs % 2 === 1) {
       [striker, other] = [other, striker];
@@ -111,7 +115,8 @@ export type Summary = ReturnType<typeof summarize>;
 /** Good, close or bad from the batting side's view. The words carry the meaning; colour only repeats it. */
 export type Tone = "good" | "warn" | "bad";
 export function chase(s: Summary, team: string, ended = false): { text: string; tone: Tone } {
-  const need = s.need ?? 0;
+  if (s.need === undefined) return { text: "Batting first", tone: "good" };
+  const need = s.need;
   if (need === 0) return { text: `${team} won by ${10 - s.wickets} wicket${s.wickets === 9 ? "" : "s"}`, tone: "good" };
   if (s.done || ended) {
     return need === 1 ? { text: "Match tied", tone: "warn" } : { text: `${team} lost by ${need - 1} run${need === 2 ? "" : "s"}`, tone: "bad" };

@@ -1,0 +1,16 @@
+// Fast rules that run on every message, with or without AI.
+const LINK = /(https?:\/\/|www\.|t\.me|wa\.me|bit\.ly|\b[a-z0-9-]+\.(com|net|org|in|io|co|bet|win|xyz|app|link|club|live)\b)/i;
+const BETTING = /\b(bet(ting|s)?|satta|matka|bookie|odds|tips? ?group|sure ?shot|join (my|our) (group|channel)|whats ?app (me|group)|telegram)\b/i;
+const PHONE = /(?:\+?\d[\s-]?){10,}/;
+const ABUSE = /\b(f+u+c+k+\w*|bitch\w*|bastard\w*|asshole\w*|cunt\w*|whore\w*|slut\w*|nigg\w+|faggot\w*|retard\w*|chutiya\w*|madarchod\w*|bhenchod\w*|thevidiya\w*|thevdiya\w*|punda\w*|pundai\w*|otha\b|ommala\w*|koothi\w*|baadu)\b/i;
+const TAMIL = /(தேவிடியா|புண்ட|ஓத்தா|கூதி|ஒம்மால)/;
+// Threats at a person. "Bumrah killed him" is cricket and must pass.
+const THREAT = /\b(i('| wi)?ll|gonna|going to|should)\s+(kill|murder|stab|rape|burn)\s+(you|u|him|her|them|your)\b|\b(kill|hang) yourself\b|\bkys\b/i;
+
+export function rules(text: string): string | undefined {
+  // f.u.c.k and f u c k read as one word
+  const joined = text.replace(/\b(\w)[\s.*_-]+(?=\w\b)/g, "$1");
+  if (LINK.test(text) || PHONE.test(text) || BETTING.test(text)) return "Links, phone numbers and betting talk aren't allowed here.";
+  if (ABUSE.test(text) || ABUSE.test(joined) || TAMIL.test(text) || THREAT.test(text)) return "That message is abusive, so it wasn't sent.";
+  return undefined;
+}

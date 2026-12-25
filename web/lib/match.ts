@@ -12,6 +12,13 @@ export const battingOrder = [
 ];
 export const bowlerNames = ["Ashok", "Naveen", "Gopi", "Saravanan", "Imran"];
 
+/** Both squads of the simulated match. The last five of each bowl. Every name is made up. */
+export const teams = {
+  VAI: { ...home, order: battingOrder, bowlers: battingOrder.slice(6) },
+  MEL: { ...away, order: ["Hari", "Vimal", "Senthil", "Ramesh", "Ganesh", "Mohan", ...bowlerNames], bowlers: bowlerNames },
+};
+export type TeamCode = keyof typeof teams;
+
 const overs = [
   "1 0 4 0 1 1", "0 6 1 0 4 0", "1 1 0 W 2 1", "4 4 0 1 0 1", "1 wd 0 2 6 0 1",
   "0 1 1 4 0 1", "1 1 W 0 1 2", "2 1 1 6 0 1", "1 0 1 1 4 1", "0 2 1 1 nb 4 1",
