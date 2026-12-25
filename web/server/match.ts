@@ -4,7 +4,7 @@ import { isLegal, summarize } from "../lib/cricket.ts";
 import { teams } from "../lib/match.ts";
 import type { Ai } from "./ai.ts";
 import type { Db } from "./db.ts";
-import { ballFacts, nextBall, position, sides, templateLine, type LiveBall } from "./simulator.ts";
+import { ballFacts, nextBall, openOver, position, sides, templateLine, type LiveBall } from "../lib/simulator.ts";
 
 export const BUCKETS = ["0-5", "6-10", "11+"] as const;
 export const bucketOf = (runs: number) => (runs <= 5 ? 0 : runs <= 10 ? 1 : 2);
@@ -226,11 +226,7 @@ export class Match {
   // ---------- predictions ----------
   /** The over a fan can predict now: the first one with no ball in it yet. */
   openOver() {
-    const p = position(this.balls);
-    const last = p.balls.at(-1);
-    const started = last && last.over === Math.floor(p.state.legal / 6) + 1;
-    const over = Math.floor(p.state.legal / 6) + (started ? 2 : 1);
-    return over <= 20 ? { run: p.run, innings: p.innings, over } : undefined;
+    return openOver(this.balls);
   }
 
   async predict(userId: string, innings: number, over: number, bucket: number) {

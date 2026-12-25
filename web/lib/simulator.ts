@@ -1,6 +1,6 @@
 // The fake live match. Pure: given the balls so far it decides the next one, so it can resume after a restart.
-import { eligibleBowlers, isLegal, momentOf, runRate, summarize, type Ball, type Dismissal, type Extra } from "../lib/cricket.ts";
-import { teams, type TeamCode } from "../lib/match.ts";
+import { eligibleBowlers, isLegal, momentOf, runRate, summarize, type Ball, type Dismissal, type Extra } from "./cricket.ts";
+import { teams, type TeamCode } from "./match.ts";
 
 /** What is stored and sent. It is also a `Ball`, so the server and every screen share one engine. */
 export type LiveBall = Ball & {
@@ -121,4 +121,13 @@ export function ballFacts(b: LiveBall) {
     ball: b.ball,
     ...(need !== undefined && { runsNeeded: need, ballsLeft: balls, runsNeededPerOver: balls ? Number(runRate(need, balls).toFixed(1)) : 0 }),
   };
+}
+
+/** The over a fan can predict now: the first one with no ball in it yet. */
+export function openOver(balls: LiveBall[]) {
+  const p = position(balls);
+  const last = p.balls.at(-1);
+  const current = Math.floor(p.state.legal / 6) + 1;
+  const over = last && last.over === current ? current + 1 : current;
+  return over <= 20 ? { run: p.run, innings: p.innings, over } : undefined;
 }

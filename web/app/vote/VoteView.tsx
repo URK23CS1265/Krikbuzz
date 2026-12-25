@@ -50,7 +50,7 @@ export function VoteView() {
         </section>
       )}
 
-      <Link href="/match" className="link-btn">Back to the match</Link>
+      <Link href="/" className="link-btn">Back to the match</Link>
       {!closed && !choosing && <Button variant="tertiary" onClick={() => setChoosing(true)}>Change my vote</Button>}
     </>
   );

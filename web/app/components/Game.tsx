@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@openuidev/react-ui/Button";
 import type { Moment } from "@/lib/cricket";
 import { prepareFloat, toggleFloat, useFloat } from "@/lib/float";
-import { toggleDemo, useDemo } from "@/lib/live";
 import { drawGround, drawLane, drawRetro, LANE_H, lessMotion, STILL_MS, type LaneState } from "@/lib/retro";
 
 type Now = { kind: Moment; id: number } | null;
@@ -90,45 +88,19 @@ export function BigScreen({ live, moment }: { live: boolean; moment: Now }) {
   );
 }
 
-/** Seconds since the last ball, counting up on its own. */
-export function BallAge({ at }: { at?: number }) {
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [at]);
-  if (!at || !now) return <>Waiting for the next ball</>;
-  const s = Math.max(0, Math.round((now - at) / 1000));
-  if (s < 2) return <>New ball just now</>;
-  const m = Math.floor(s / 60);
-  return <>Last ball {m ? `${m} minute${m > 1 ? "s" : ""}` : `${s} seconds`} ago</>;
-}
-
-export function FloatPanel() {
+/** The browser floats the score above other apps, the way video sites do. Hidden where that isn't possible. */
+export function FloatButton() {
   const state = useFloat();
-  const demo = useDemo();
-  const [error, setError] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   useEffect(() => void prepareFloat(), []);
+  if (state === "unsupported") return null;
+  const label = state === "open" ? "Close the floating score" : "Float the score over other apps";
   return (
-    <section className="panel">
-      <h2>Keep the score on top</h2>
-      <p className="mt-1 text-sm text-quiet">
-        {state === "unsupported"
-          ? "This browser can't float a score over other apps. Open this page in Chrome or Edge."
-          : "Opens a small score window that stays above your other apps. Keep this browser open; you can minimise it."}{" "}
-        The demo match plays made-up balls, then puts your own match back.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {state !== "unsupported" && (
-          <Button size="large" disabled={state === "loading"} onClick={() => toggleFloat().then(() => setError(false), () => setError(true))}>
-            {state === "open" ? "Close floating score" : "Float the score"}
-          </Button>
-        )}
-        <Button size="large" variant="secondary" aria-pressed={demo} onClick={toggleDemo}>{demo ? "Stop demo match" : "Play demo match"}</Button>
-      </div>
-      {error && <p role="alert" className="mt-2 text-sm font-semibold text-wicket">The browser blocked the window. Tap Float the score again.</p>}
-    </section>
+    <>
+      <button className="round" disabled={state === "loading"} aria-label={label} title={label} onClick={() => toggleFloat().then(() => setBlocked(false), () => setBlocked(true))}>
+        <svg viewBox="0 0 24 24" aria-hidden><rect x="3" y="4.5" width="18" height="13" rx="2.5" /><rect x="11.5" y="11" width="9.5" height="8.5" rx="2" fill="currentColor" /></svg>
+      </button>
+      {blocked && <span role="alert" className="sr-only">The browser blocked the window. Try again.</span>}
+    </>
   );
 }

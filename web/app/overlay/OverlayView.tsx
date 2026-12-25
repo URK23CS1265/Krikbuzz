@@ -1,7 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { chase, oversText, summarize, type Moment } from "@/lib/cricket";
-import { useFresh, useLive, useMoment } from "@/lib/live";
+import { useFresh, useLive, useMoment } from "@/lib/local";
 import { away, home, target, votes } from "@/lib/match";
 import { OverStrip, SupportBar } from "../components/cricket";
 import { Lane, Scene } from "../components/Game";

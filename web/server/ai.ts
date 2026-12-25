@@ -4,7 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { LOOKUPS, PLAYERS, type Lookup } from "./ask.ts";
 import { teams } from "../lib/match.ts";
-import type { ballFacts } from "./simulator.ts";
+import type { ballFacts } from "../lib/simulator.ts";
 
 export type Facts = ReturnType<typeof ballFacts>;
 export type Ai = {

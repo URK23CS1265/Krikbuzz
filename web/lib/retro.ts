@@ -1,5 +1,6 @@
 // Original pixel art, drawn at low resolution and scaled up without smoothing.
 import type { Moment } from "./cricket.ts";
+import { getPrefs } from "./prefs.ts";
 import { home } from "./match.ts";
 import { color } from "./theme.ts";
 
@@ -238,5 +239,5 @@ export function drawGround(c: Ctx, W: number, H: number, clock: number, state: L
 }
 
 /** People who ask for less motion get a still picture instead of the sequence. */
-export const lessMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const lessMotion = () => getPrefs().still || matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const STILL_MS = 1500;

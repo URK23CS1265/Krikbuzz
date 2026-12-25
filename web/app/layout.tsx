@@ -7,8 +7,8 @@ import "./globals.css";
 const anek = Anek_Tamil({ variable: "--font-anek", subsets: ["latin", "tamil"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
-  title: "Krikbuzz design",
-  description: "Design prototype with sample data",
+  title: "Krikbuzz Live",
+  description: "A live cricket score that updates itself. Predict each over, chat with other fans and ask about the match.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

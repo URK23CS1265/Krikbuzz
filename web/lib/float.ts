@@ -1,9 +1,8 @@
 // The floating score: a canvas played as a muted video, so the browser can keep it above other apps
 // (picture-in-picture, the same feature video sites use). It lives outside React so moving between pages keeps it open.
 import { useSyncExternalStore } from "react";
-import { ballLabel, chase, isLegal, oversText, summarize, type Moment } from "./cricket.ts";
-import { every, getLive, MOMENT_MS, onNewBall } from "./live.ts";
-import { home, target } from "./match.ts";
+import { ballLabel, isLegal, oversText, type Moment } from "./cricket.ts";
+import { every, getLive, MOMENT_MS, onNewBall, read } from "./live.ts";
 import { drawGround, drawRetro, lessMotion, STILL_MS } from "./retro.ts";
 import { color } from "./theme.ts";
 
@@ -41,15 +40,15 @@ function painter(canvas: HTMLCanvasElement) {
 
   return () => {
     const m = getLive();
-    const s = summarize(m.balls, m.order, target);
-    const status = chase(s, home.name, m.ended);
-    const over = s.done || m.ended;
+    const { summary: s, standing: status, batting, innings } = read(m.balls);
+    const over = s.done && innings === 2;
+    const stopped = m.link !== "live" ? "Reconnecting" : m.running ? undefined : "Match paused";
     if (moment && performance.now() - moment.start > MOMENT_MS) moment = undefined;
 
     if (moment) {
       drawRetro(art, ART.w, ART.h, moment.kind, lessMotion() ? STILL_MS : performance.now() - moment.start);
     } else {
-      const running = !m.paused && !over && !lessMotion();
+      const running = !stopped && !over && !lessMotion();
       if (running) clock += FRAME_MS;
       drawGround(art, ART.w, ART.h, clock, running ? "run" : "rest");
     }
@@ -67,7 +66,7 @@ function painter(canvas: HTMLCanvasElement) {
       c.fillText(value, x, y, max);
     };
     text(`${s.runs}/${s.wickets}`, 20, 300, 96, "#ffffff", 270);
-    text(m.paused ? "Match paused" : over ? status.text : `Need ${s.need} from ${s.ballsLeft}`, 310, 256, 42, "#ffffff", 315);
+    text(stopped ?? (over ? status.text : s.need === undefined ? batting.name : `Need ${s.need} from ${s.ballsLeft}`), 310, 256, 42, "#ffffff", 315);
     // Solid red, green or gold label: easier to read on the dark board than coloured text.
     const label = over ? (status.tone === "good" ? "Won" : status.tone === "bad" ? "Lost" : "Tied") : status.text;
     c.font = `700 25px ${family}`;

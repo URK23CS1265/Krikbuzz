@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
 import { Modal } from "@openuidev/react-ui/Modal";
 import { ballLabel, chase, DISMISSALS, eligibleBowlers, isLegal, numbered, oversText, summarize, type Ball, type Extra } from "@/lib/cricket";
-import { publish, resetLive, useLive, withBall, type Live } from "@/lib/live";
+import { publish, resetLive, useLive, withBall, type Live } from "@/lib/local";
 import { bowlerNames, home, target } from "@/lib/match";
 import { OverStrip } from "../components/cricket";
 import { Daylight } from "../providers";

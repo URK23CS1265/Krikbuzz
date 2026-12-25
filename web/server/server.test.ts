@@ -8,7 +8,7 @@ import { grounded, type Ai } from "./ai.ts";
 import { createApp } from "./app.ts";
 import { openDb, type Db } from "./db.ts";
 import { rules } from "./moderate.ts";
-import { ballFacts, nextBall, position, templateLine, type LiveBall } from "./simulator.ts";
+import { ballFacts, nextBall, position, templateLine, type LiveBall } from "../lib/simulator.ts";
 
 let db: Db;
 let app: Awaited<ReturnType<typeof createApp>>;

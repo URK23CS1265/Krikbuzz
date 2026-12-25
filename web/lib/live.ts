@@ -1,126 +1,261 @@
-// One match shared by every open screen in this browser.
-// shortcut: localStorage only reaches tabs on this device; other phones, PCs and OBS need the WebSocket server.
+// The live match as this fan sees it. One socket feeds every screen, and it recovers by itself.
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { eligibleBowlers, momentOf, summarize, type Ball, type Moment } from "./cricket.ts";
-import { balls, battingOrder, bowlerNames, target } from "./match.ts";
+import { chase, momentOf, summarize, type Moment } from "./cricket.ts";
+import { teams, type TeamCode } from "./match.ts";
+import { api, getSession, onSession } from "./session.ts";
+import { openOver, sides, type LiveBall } from "./simulator.ts";
 
-export type Live = {
-  balls: Ball[];
-  order: string[];
-  bowler: string;
-  paused: boolean;
-  ended: boolean;
-  /** Goes up only when a ball is added, so undo and corrections never replay an animation. */
-  event: number;
-  /** When the last ball was entered. Missing on the untouched sample. */
-  at?: number;
-};
-
-const KEY = "krikbuzz-live";
 export const MOMENT_MS = 2800;
-const sample: Live = { balls, order: battingOrder, bowler: bowlerNames[3], paused: false, ended: false, event: 0 };
+export type Chat = { id: number; userId: string; name: string; text: string; at: string };
+export type Leader = { rank: number; id: string; name: string; points: number; exact: number; attempts: number };
+export type Prediction = { run: number; innings: number; over: number; bucket: string; points: number | null; actual: number | null };
+export type OverDone = { run: number; innings: number; over: number; runs: number; wickets: number; bucket: string };
+export type Link = "connecting" | "catching" | "live" | "offline";
 
-let current: Live | undefined;
-const listeners = new Set<() => void>();
-
-function parse(raw: string | null): Live {
-  try {
-    const v = JSON.parse(raw ?? "null");
-    if (Array.isArray(v?.balls) && Array.isArray(v.order) && typeof v.event === "number") return v;
-  } catch {
-    // Damaged data falls back to the sample.
-  }
-  return sample;
-}
-
-function read(): string | null {
-  try {
-    return localStorage.getItem(KEY);
-  } catch {
-    return null; // storage blocked: this tab still works on its own
-  }
-}
-
-export const getLive = () => (current ??= parse(read()));
-
-function change(next: Live) {
-  current = next;
-  listeners.forEach((fn) => fn());
-}
-
-const onStorage = (e: StorageEvent) => {
-  if (e.key === KEY || e.key === null) change(parse(e.newValue));
+export type State = {
+  link: Link;
+  running: boolean;
+  /** Balls of the match being played now, both innings. */
+  balls: LiveBall[];
+  /** When the last live ball reached this device. */
+  at?: number;
+  /** Goes up for each ball that arrives live, never for replayed ones. */
+  event: number;
+  missed?: { from: LiveBall | undefined; count: number };
+  overDone?: OverDone & { event: number };
+  lastResult?: string;
+  chat: Chat[];
+  leaders: Leader[];
+  /** Places gained (or lost, below zero) since the over before. */
+  moved: Record<string, number>;
+  mine: Prediction[];
 };
 
-export function subscribe(fn: () => void) {
-  if (listeners.size === 0) addEventListener("storage", onStorage);
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-    if (listeners.size === 0) {
-      removeEventListener("storage", onStorage);
-      current = undefined; // nobody was listening, so read again next time
-    }
+const EMPTY: State = { link: "connecting", running: true, balls: [], event: 0, chat: [], leaders: [], moved: {}, mine: [] };
+const SEEN = "krikbuzz-seen";
+let state = EMPTY;
+const listeners = new Set<() => void>();
+const set = (part: Partial<State>) => {
+  state = { ...state, ...part };
+  listeners.forEach((fn) => fn());
+};
+export const getLive = () => state;
+
+// ---------- the socket ----------
+let socket: WebSocket | undefined;
+let retry: ReturnType<typeof setTimeout> | undefined;
+let tries = 0;
+let heard = 0;
+let everyMs = 2500;
+let replay: LiveBall[] | undefined;
+
+function connect() {
+  clearTimeout(retry);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return set({ link: "offline" });
+  const last = state.balls.at(-1)?.seq;
+  set({ link: last ? "catching" : "connecting" });
+  replay = [];
+  heard = Date.now();
+  const s = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=demo${last ? `&since=${last}` : ""}`);
+  socket = s;
+  s.onmessage = (e) => {
+    if (s !== socket) return;
+    heard = Date.now();
+    receive(JSON.parse(e.data));
+  };
+  s.onclose = () => {
+    if (s !== socket) return;
+    set({ link: "offline" });
+    // Spread out, so a whole crowd does not come back in the same moment.
+    const wait = Math.min(500 * 2 ** tries++, 8000) * (0.5 + Math.random() / 2);
+    retry = setTimeout(connect, wait);
   };
 }
 
-export function publish(next: Live) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Same as above: keep going in this tab.
-  }
-  change(next);
+function drop() {
+  const old = socket;
+  socket = undefined;
+  old?.close();
 }
 
-export const resetLive = () => publish({ ...sample, event: getLive().event });
+function add(balls: LiveBall[], more: LiveBall[]) {
+  let all = balls;
+  for (const b of more) {
+    const last = all.at(-1);
+    if (last && b.seq <= last.seq) continue;
+    all = last && b.run !== last.run ? [b] : [...all, b];
+  }
+  return all;
+}
 
-export const withBall = (m: Live, ball: Pick<Ball, "runs" | "extra" | "wicket">): Live => ({
-  ...m,
-  balls: [...m.balls, { ...ball, bowler: m.bowler, seq: (m.balls.at(-1)?.seq ?? 0) + 1 }],
-  event: m.event + 1,
-  at: Date.now(),
-});
+function resultOf(balls: LiveBall[]) {
+  const v = read(balls);
+  return v.innings === 2 && v.summary.done ? v.standing.text : undefined;
+}
 
-export const useLive = () => useSyncExternalStore(subscribe, getLive, () => sample);
+type Message =
+  | LiveBall
+  | { type: "live"; running: boolean; everyMs: number }
+  | { type: "status"; running: boolean }
+  | { type: "commentary"; ballSeq: number; text: string; by: "ai" }
+  | ({ type: "over" } & OverDone)
+  | { type: "leaderboard"; leaders: Leader[] }
+  | { type: "chat"; message: Chat };
+
+function receive(m: Message) {
+  switch (m.type) {
+    case "ball": {
+      if (replay) return void replay.push(m);
+      if (m.seq <= (state.balls.at(-1)?.seq ?? 0)) return;
+      const lastResult = m.run !== state.balls.at(-1)?.run ? resultOf(state.balls) : state.lastResult;
+      set({ balls: add(state.balls, [m]), at: Date.now(), event: state.event + 1, lastResult, link: "live" });
+      if (document.visibilityState === "visible") remember(m);
+      return;
+    }
+    case "live": {
+      const got = replay ?? [];
+      replay = undefined;
+      tries = 0;
+      everyMs = m.everyMs;
+      const seen = remembered();
+      const known = state.balls.at(-1) ?? seen;
+      const count = known ? got.filter((b) => b.seq > known.seq).length + (known.run !== got[0]?.run && got.length && !state.balls.length ? got[0].seq - known.seq - 1 : 0) : 0;
+      const balls = add(state.balls, got);
+      set({ balls, link: "live", running: m.running, missed: count >= 3 ? { from: known, count } : state.missed });
+      if (balls.length) remember(balls[balls.length - 1]);
+      void api<{ messages: Chat[] }>("GET", "/matches/demo/chat").then((r) => set({ chat: r.messages }), () => {});
+      void api<{ leaderboard: Leader[] }>("GET", "/matches/demo/leaderboard").then((r) => set({ leaders: r.leaderboard }), () => {});
+      void loadMine();
+      return;
+    }
+    case "status":
+      return set({ running: m.running });
+    case "commentary":
+      return set({ balls: state.balls.map((b) => (b.seq === m.ballSeq ? { ...b, commentary: m.text, commentaryBy: m.by } : b)) });
+    case "over":
+      set({ overDone: { ...m, event: state.event } });
+      if (state.mine.some((p) => p.points === null)) void loadMine();
+      return;
+    case "leaderboard":
+      return set({ leaders: m.leaders, moved: Object.fromEntries(m.leaders.map((l) => [l.id, (state.leaders.find((o) => o.id === l.id)?.rank ?? l.rank) - l.rank])) });
+    case "chat":
+      if (!state.chat.some((c) => c.id === m.message.id)) set({ chat: [...state.chat, m.message].slice(-80) });
+  }
+}
+
+export async function loadMine() {
+  if (!getSession()) return set({ mine: [] });
+  await api<{ predictions: Prediction[] }>("GET", "/matches/demo/predictions").then((r) => set({ mine: r.predictions }), () => {});
+}
+
+// ---------- what this fan has already seen ----------
+function remember(b: LiveBall) {
+  try {
+    const { commentary: _, ...rest } = b;
+    localStorage.setItem(SEEN, JSON.stringify(rest));
+  } catch {
+    // Without storage there is simply no catch-up after closing the page.
+  }
+}
+function remembered(): LiveBall | undefined {
+  try {
+    const b = JSON.parse(localStorage.getItem(SEEN) ?? "null");
+    return typeof b?.seq === "number" && b.score ? b : undefined;
+  } catch {
+    return undefined;
+  }
+}
+export const caughtUp = () => set({ missed: undefined });
+
+// ---------- keeping it alive ----------
+let stop: (() => void) | undefined;
+function begin() {
+  const offline = () => {
+    drop();
+    clearTimeout(retry);
+    set({ link: "offline" });
+  };
+  const online = () => {
+    tries = 0;
+    drop();
+    connect();
+  };
+  // A phone that slept, or a network that died quietly, leaves an open socket that says nothing.
+  const quiet = () => state.link !== "offline" && state.running && Date.now() - heard > everyMs * 3 + 3000;
+  const check = () => quiet() && online();
+  const wake = () => document.visibilityState === "visible" && (check(), state.balls.length && remember(state.balls[state.balls.length - 1]));
+  const watch = setInterval(check, 3000);
+  addEventListener("offline", offline);
+  addEventListener("online", online);
+  document.addEventListener("visibilitychange", wake);
+  const off = onSession(() => void loadMine());
+  connect();
+  return () => {
+    clearInterval(watch);
+    clearTimeout(retry);
+    removeEventListener("offline", offline);
+    removeEventListener("online", online);
+    document.removeEventListener("visibilitychange", wake);
+    off();
+    drop();
+  };
+}
+
+export function subscribe(fn: () => void) {
+  listeners.add(fn);
+  stop ??= begin();
+  return () => {
+    listeners.delete(fn);
+    if (listeners.size === 0) {
+      stop?.();
+      stop = undefined;
+    }
+  };
+}
+export const useLive = () => useSyncExternalStore(subscribe, getLive, () => EMPTY);
+
+// ---------- reading it ----------
+/** Everything a screen shows, worked out from the balls alone. */
+export function read(balls: LiveBall[], innings?: 1 | 2) {
+  const of = innings ?? balls.at(-1)?.innings ?? 1;
+  const { batting, bowling } = sides(of);
+  const mine = balls.filter((b) => b.innings === of);
+  const first = summarize(balls.filter((b) => b.innings === 1), teams[sides(1).batting].order);
+  const target = of === 2 ? first.runs + 1 : undefined;
+  const summary = summarize(mine, teams[batting].order, target);
+  return { innings: of, batting: teams[batting], bowling: teams[bowling], balls: mine, target, first, summary, standing: chase(summary, teams[batting].name) };
+}
+export type View = ReturnType<typeof read>;
+export const teamList = [teams.VAI, teams.MEL];
+export type { TeamCode };
+export { openOver };
 
 export function onNewBall(play: (kind: Moment | undefined, id: number) => void) {
-  let seen: number | undefined;
-  const off = subscribe(() => {
-    const m = getLive();
-    const added = seen !== undefined && m.event > seen;
-    seen = m.event;
-    if (added) play(momentOf(m.balls.at(-1)), m.event);
+  let seen = state.event;
+  return subscribe(() => {
+    if (state.event === seen) return;
+    seen = state.event;
+    play(momentOf(state.balls.at(-1)), seen);
   });
-  seen = getLive().event;
-  return off;
 }
 
 /** The FOUR, SIX or OUT playing right now. */
-export function useMoment(preview?: Moment) {
+export function useMoment() {
   const [moment, setMoment] = useState<{ kind: Moment; id: number } | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
-    const play = (kind: Moment, id: number) => {
+    const off = onNewBall((kind, id) => {
+      if (!kind) return;
       setMoment({ kind, id });
       clearTimeout(timer);
       timer = setTimeout(() => setMoment(null), MOMENT_MS);
-    };
-    if (preview) play(preview, -1);
-    const off = onNewBall((kind, id) => kind && play(kind, id));
+    });
     return () => {
       off();
       clearTimeout(timer);
     };
-  }, [preview]);
+  }, []);
   return moment;
-}
-
-/** The ball that arrived while this screen was open, so undo and first load don't look like a new ball. */
-export function useFresh() {
-  const [fresh, setFresh] = useState<{ seq?: number; id: number }>({ id: 0 });
-  useEffect(() => onNewBall((_, id) => setFresh({ seq: getLive().balls.at(-1)?.seq, id })), []);
-  return fresh;
 }
 
 /** Timer in a worker: browsers slow ordinary timers down when the tab is hidden. */
@@ -133,56 +268,3 @@ export function every(ms: number, fn: () => void) {
     URL.revokeObjectURL(url);
   };
 }
-
-// Demo match: one made-up ball every 4 seconds, for trying the screens without a scorer.
-const DEMO: Pick<Ball, "runs" | "extra" | "wicket">[] = [
-  { runs: 0 }, { runs: 1 }, { runs: 1 }, { runs: 2 }, { runs: 4 }, { runs: 4 }, { runs: 6 }, { runs: 6 },
-  { runs: 1, extra: "wd" }, { runs: 0, wicket: "Bowled" },
-];
-let stopDemo: (() => void) | undefined;
-let beforeDemo: Live | undefined;
-let waited = 0;
-const demoListeners = new Set<() => void>();
-
-function demoBall() {
-  const m = getLive();
-  const s = summarize(m.balls, m.order, target);
-  if (s.done || m.ended || m.paused) {
-    // Leave the result up for a few balls, then start the sample again.
-    if (!m.paused && ++waited > 2) {
-      waited = 0;
-      resetLive();
-    }
-    return;
-  }
-  const can = eligibleBowlers(m.balls, bowlerNames);
-  const bowler = can.includes(m.bowler) ? m.bowler : (can[0] ?? m.bowler);
-  publish(withBall({ ...m, bowler }, DEMO[Math.floor(Math.random() * DEMO.length)]));
-}
-
-/** The demo borrows the screens: the real match comes back when it stops or the page closes. */
-function endDemo() {
-  stopDemo?.();
-  stopDemo = undefined;
-  if (beforeDemo) publish({ ...beforeDemo, event: getLive().event });
-  beforeDemo = undefined;
-  removeEventListener("pagehide", endDemo);
-}
-
-export function toggleDemo() {
-  if (stopDemo) endDemo();
-  else {
-    beforeDemo = getLive();
-    addEventListener("pagehide", endDemo);
-    resetLive();
-    stopDemo = every(4000, demoBall);
-    demoBall();
-  }
-  demoListeners.forEach((fn) => fn());
-}
-
-const onDemo = (fn: () => void) => {
-  demoListeners.add(fn);
-  return () => void demoListeners.delete(fn);
-};
-export const useDemo = () => useSyncExternalStore(onDemo, () => !!stopDemo, () => false);
