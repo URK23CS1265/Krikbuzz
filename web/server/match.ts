@@ -8,7 +8,7 @@ import { ballFacts, nextBall, openOver, position, sides, templateLine, type Live
 
 export const BUCKETS = ["0-5", "6-10", "11+"] as const;
 export const bucketOf = (runs: number) => (runs <= 5 ? 0 : runs <= 10 ? 1 : 2);
-const KEEP_RUNS = 6; // the looping demo keeps this many matches; older ones are pruned together with their predictions
+const KEEP_RUNS = 6; // the demo loops for ever, so balls of older matches are removed. Points are kept.
 const MAX_BEHIND = 1_000_000; // bytes waiting for one slow phone before it is cut off to reconnect and replay
 
 type Client = { socket: WebSocket; alive: boolean };
@@ -71,9 +71,19 @@ export class Match {
 
   /** Stores the next ball, then tells everyone. One at a time, so sequence numbers have no gaps. */
   bowl(): Promise<LiveBall> {
-    const next = this.bowling.catch(() => {}).then(() => this.bowlOne());
+    const next = this.bowling.catch(() => {}).then(() => this.bowlOne()).catch(async (e) => {
+      await this.catchUp();
+      throw e;
+    });
     this.bowling = next;
     return next;
+  }
+
+  /** After a failure the record may hold balls this server doesn't know: another copy ran during a deploy, or a reply was lost. */
+  private async catchUp() {
+    const from = this.lastSeq;
+    await this.load();
+    for (const b of await this.since(from)) this.send(b);
   }
 
   private async bowlOne() {
@@ -102,8 +112,9 @@ export class Match {
       }
       if (newRun) {
         await q("delete from balls where match_id = $1 and run <= $2", [this.id, ball.run - KEEP_RUNS]);
-        await q("delete from predictions where match_id = $1 and (run <= $2 or points is null and run < $3)", [this.id, ball.run - KEEP_RUNS, ball.run]);
       }
+      // The innings ended early, so picks for overs that will never be bowled don't count.
+      if (inningsDone) await q("delete from predictions where match_id = $1 and run = $2 and innings = $3 and points is null", [this.id, ball.run, ball.innings]);
     });
 
     this.lastSeq = ball.seq;

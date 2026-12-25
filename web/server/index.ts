@@ -31,7 +31,7 @@ const { server, close } = await createApp({
   ai,
   everyMs: Math.min(Number(process.env.BALL_EVERY_MS ?? 2500), 2900), // never slower than one ball every 3 seconds
   admin: ADMIN_EMAIL && ADMIN_PASSWORD ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } : undefined,
-  pages: { request: site.getRequestHandler(), upgrade: site.getUpgradeHandler() },
+  pages: site.getRequestHandler(),
 });
 server.listen(port, () => console.log(`Krikbuzz on http://localhost:${port} (database: ${process.env.DATABASE_URL ? "PostgreSQL" : "embedded"}, AI: ${ai ? "Claude" : "off, using templates"}, admin: ${ADMIN_EMAIL ? "set" : "not set"})`));
 

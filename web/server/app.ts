@@ -1,6 +1,5 @@
 // The API and the live socket. Nothing here knows about Next.js, so tests can run it alone.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { Duplex } from "node:stream";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
@@ -19,7 +18,8 @@ export type Options = {
   autoStart?: boolean;
   random?: () => number;
   admin?: { email: string; password: string };
-  pages?: { request: (req: IncomingMessage, res: ServerResponse) => unknown; upgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) => unknown };
+  /** Next.js. It attaches its own live-reload connection to this server when the first page is requested. */
+  pages?: (req: IncomingMessage, res: ServerResponse) => unknown;
 };
 
 class Fail extends Error {
@@ -77,7 +77,9 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
   const api = express.Router();
   api.use(express.json({ limit: "10kb" }));
 
-  const signins = limiter(20, 60_000);
+  // Many fans can share one address (a college, a mobile network), so the tight limit is per account.
+  const accounts = limiter(120, 60_000);
+  const guesses = limiter(10, 60_000);
   const chats = limiter(5, 10_000);
   const asks = limiter(10, 60_000);
   const guests = limiter(30, 60_000);
@@ -96,15 +98,15 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
   api.get("/health", (_req, res) => void res.json({ status: "ok" }));
 
   api.post("/auth/signup", async (req, res) => {
-    if (!signins(req.ip ?? "")) throw new Fail(429, "Too many attempts. Wait a minute and try again.");
+    if (!accounts(req.ip ?? "")) throw new Fail(429, "Too many attempts. Wait a minute and try again.");
     const b = read(Signup, req.body);
     const user = await signup(db, b.email, b.password, b.name);
     if (!user) throw new Fail(409, "That email already has an account. Sign in instead.");
     res.status(201).json({ token: await startSession(db, user), user });
   });
   api.post("/auth/login", async (req, res) => {
-    if (!signins(req.ip ?? "")) throw new Fail(429, "Too many attempts. Wait a minute and try again.");
     const b = read(Login, req.body);
+    if (!accounts(req.ip ?? "") || !guesses(`${req.ip} ${b.email}`)) throw new Fail(429, "Too many attempts. Wait a minute and try again.");
     const user = await login(db, b.email, b.password);
     if (!user) throw new Fail(401, "Email or password is wrong.");
     res.json({ token: await startSession(db, user), user });
@@ -181,13 +183,13 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     if (status === 500) console.error(e);
     res.status(status).json({ error: e instanceof Fail ? e.message : status === 400 ? "Send valid JSON." : status === 413 ? "That is too large." : "Something went wrong on our side. Try again." });
   });
-  if (o.pages) app.use((req, res) => void o.pages!.request(req, res));
+  if (o.pages) app.use((req, res) => void o.pages!(req, res));
 
   const server = createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   server.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url ?? "/", "http://x");
-    if (url.pathname !== "/ws") return o.pages ? void o.pages.upgrade(req, socket, head) : void socket.destroy();
+    if (url.pathname !== "/ws") return o.pages ? undefined : void socket.destroy();
     const m = matches.get(url.searchParams.get("matchId") ?? "");
     const since = Since.safeParse(url.searchParams.get("since") ?? m?.runStart ?? 0);
     if (!m || !since.success) return void socket.end(`HTTP/1.1 ${m ? "400 Bad Request" : "404 Not Found"}\r\nConnection: close\r\n\r\n`);

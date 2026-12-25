@@ -5,7 +5,7 @@ import { teams, type TeamCode } from "../lib/match.ts";
 import type { Match } from "./match.ts";
 
 export const LOOKUPS = [
-  "score", "target_and_need", "run_rate", "top_scorer", "best_bowler", "player_batting", "player_bowling", "over", "best_over",
+  "score", "target_and_need", "run_rate", "top_scorer", "best_bowler", "player_batting", "player_bowling", "over", "this_over", "last_over", "best_over",
   "sixes", "fours", "wickets", "extras", "batting_now", "bowling_now", "last_ball", "balls_left", "first_innings", "teams", "none",
 ] as const;
 export type Lookup = { lookup: (typeof LOOKUPS)[number]; player?: string | null; over?: number | null };
@@ -14,31 +14,49 @@ export const REFUSAL = "I can't answer that from this match's record. Try asking
 
 const s = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
+// Every word a question may use when there is no AI to read it. A word outside this list ("Kohli", "rain", "win") means
+// the question asks for something the lookups don't cover, so it is refused rather than half answered.
+const KNOWN = new Set(`a an and are at been by did do does far for from given gave got had has have hit how i in is it made make many me much now of off on so taken tell the their
+there they this to was were what whats which who whos with current currently still
+all balls ball bat batter batters batting batsman batted best biggest boundaries boundary bowl bowled bowler bowlers bowling byes bye chase chasing crease deliveries delivery dismissed econ economy expensive extra extras
+facing fallen figures first four fours highest innings last latest leading left lost match more most needed need no not of out over overs per playing previous rate remain remaining required run runs score scorer scored scoring
+balance six sixes spell striker target team teams top total wicket wickets wide wides
+enna evlo evalavu yaaru yaar yaru irukku iruku innum venum vendum la ku indha match-la adichadhu adichanga pottadhu eduthadhu eduthanga aachu poduraanga adikiraanga`.split(/\s+/));
+const TEAM_WORDS = Object.values(teams).flatMap((t) => t.name.toLowerCase().split(" "));
+const NAMES = new Set(PLAYERS.map((p) => p.toLowerCase()));
+
 /** Picks a lookup from words alone: English and common Tanglish. */
 export function pickByWords(question: string): Lookup {
-  const q = question.toLowerCase();
-  const player = PLAYERS.find((p) => new RegExp(`\\b${p.toLowerCase()}\\b`).test(q));
-  const over = Number(q.match(/\bover\s*(?:no\.?|number)?\s*(\d{1,2})\b/)?.[1] ?? q.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+over\b/)?.[1]) || undefined;
-  // Things the record can't hold are refused even when they mention the score or a player.
-  if (/\b(weather|rain|will|going to|gonna|predict|who('s| is) going|tomorrow|yesterday|last (match|game|year)|age|old|wife|salary|captain|umpire|stadium|toss|ipl|world cup|history|career|favou?rite|better than|jeyik\w*|varuma)\b/.test(q)) return { lookup: "none" };
-  if (player) return { lookup: /\b(bowl\w*|wickets?|econom\w*|spell)\b/.test(q) ? "player_bowling" : "player_batting", player };
+  const q = question.toLowerCase().replace(/[’']s\b/g, "").replace(/\b6s\b/g, "sixes").replace(/\b4s\b/g, "fours");
+  const words: string[] = q.match(/[\p{L}\p{M}]+/gu) ?? [];
+  const numbers = q.match(/\d+/g) ?? [];
+  const named = PLAYERS.filter((p) => words.includes(p.toLowerCase()));
+  const over = Number(q.match(/\bover\s*(?:no\.?|number)?\s*(\d{1,2})\b/)?.[1] ?? q.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+over\b/)?.[1]) || (/\bfirst over\b/.test(q) ? 1 : undefined);
+  const strange = words.some((w) => !KNOWN.has(w) && !NAMES.has(w) && !TEAM_WORDS.includes(w) && !/^(st|nd|rd|th|s|number)$/.test(w));
+  if (strange || named.length > 1 || (named.length && over) || numbers.length > (over && !/\bfirst over\b/.test(q) ? 1 : 0)) return { lookup: "none" };
+  if (/\b(last|previous|first) (match|wicket|six|four|ball|innings|team|batter|bowler)/.test(q) && !/\b(last|previous) ball\b|\bfirst innings\b/.test(q)) return { lookup: "none" };
+  if (/\bnot\b/.test(q)) return { lookup: "none" };
+  if (named.length) return { lookup: /\b(bowl\w*|wickets?|econ\w*|spell|given|gave|figures)\b/.test(q) ? "player_bowling" : "player_batting", player: named[0] };
   if (over) return { lookup: "over", over };
+  if (/\b(last|previous) over\b/.test(q)) return { lookup: "last_over" };
+  if (/\b(this|current|indha) over\b/.test(q)) return { lookup: "this_over" };
   if (/\b(best|biggest|most expensive|highest).*\bover\b/.test(q)) return { lookup: "best_over" };
   if (/\b(best|top|leading).*\bbowl|\bmost wickets\b/.test(q)) return { lookup: "best_bowler" };
-  if (/\b(top|highest|best|most).*(scor|run|bat)/.test(q)) return { lookup: "top_scorer" };
+  if (/\bmost (sixes|fours|boundar\w+|extras)\b/.test(q)) return { lookup: "none" };
+  if (/\b(top|highest|best|most|leading).*(scor|run|bat)/.test(q)) return { lookup: "top_scorer" };
   if (/\b(run ?rate|per over|rate)\b/.test(q)) return { lookup: "run_rate" };
-  if (/\b(balls?|overs?).*(left|remain|irukku)/.test(q)) return { lookup: "balls_left" };
-  if (/\b(target|need|needed|required|venum|chase|chasing)\b/.test(q)) return { lookup: "target_and_need" };
-  if (/\b(six|sixes|6s)\b/.test(q)) return { lookup: "sixes" };
-  if (/\b(four|fours|4s|boundar\w+)\b/.test(q)) return { lookup: "fours" };
-  if (/\b(extras?|wides?|no.?balls?|byes?)\b/.test(q)) return { lookup: "extras" };
-  if (/\b(wickets?|out|dismiss\w*)\b/.test(q)) return { lookup: "wickets" };
+  if (/\b(balls?|overs?).*(left|remain|irukk?u)/.test(q)) return { lookup: "balls_left" };
+  if (/\b(target|need|needed|required|venum|vendum|chase|chasing)\b/.test(q)) return { lookup: "target_and_need" };
+  if (/\b(six|sixes)\b/.test(q)) return { lookup: "sixes" };
+  if (/\b(four|fours|boundar\w+)\b/.test(q)) return { lookup: "fours" };
+  if (/\b(extras?|wides?|byes?)\b/.test(q)) return { lookup: "extras" };
   if (/\b(last|latest|previous) (ball|delivery)\b/.test(q)) return { lookup: "last_ball" };
-  if (/\b(who|yaaru?).*\b(batting|bat|crease|facing|striker)\b/.test(q)) return { lookup: "batting_now" };
-  if (/\b(who|yaaru?).*\bbowling\b/.test(q)) return { lookup: "bowling_now" };
+  if (/\b(wickets?|out|dismissed)\b/.test(q)) return { lookup: "wickets" };
+  if (/\b(who|whos|yaaru?|yaru).*\b(batting|bat|crease|facing|striker|adikiraanga)\b/.test(q)) return { lookup: "batting_now" };
+  if (/\b(who|whos|yaaru?|yaru).*\b(bowling|poduraanga)\b/.test(q)) return { lookup: "bowling_now" };
   if (/\bfirst innings\b/.test(q)) return { lookup: "first_innings" };
   if (/\b(which|what|who).*\bteams?\b|\bplaying\b/.test(q)) return { lookup: "teams" };
-  if (/\b(score|runs?|total|evlo|evalavu)\b/.test(q)) return { lookup: "score" };
+  if (/\b(score|runs?|total)\b/.test(q)) return { lookup: "score" };
   return { lookup: "none" };
 }
 
@@ -85,6 +103,12 @@ export function answer(match: Match, pick: Lookup): string {
       const o = pick.over ? byOver(live.balls)[pick.over - 1] : undefined;
       if (!o) return pick.over && pick.over <= 20 ? `Over ${pick.over} of this innings hasn't been bowled yet.` : REFUSAL;
       return `Over ${pick.over} of this innings: ${s(o.reduce((n, b) => n + b.runs, 0), "run")} and ${s(o.filter((b) => b.wicket).length, "wicket")}, bowled by ${o[0].bowler}.`;
+    }
+    case "this_over":
+    case "last_over": {
+      const done = Math.floor(sum.legal / 6);
+      const n = pick.lookup === "last_over" ? done : byOver(live.balls).length;
+      return n ? answer(match, { lookup: "over", over: n }) : "No over has been finished in this innings yet.";
     }
     case "best_over": {
       const totals = byOver(live.balls).map((o) => o.reduce((n, b) => n + b.runs, 0));

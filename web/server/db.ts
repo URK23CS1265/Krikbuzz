@@ -36,16 +36,17 @@ export async function openDb(url = process.env.DATABASE_URL, folder?: string): P
       close: () => pool.end(),
       async tx(fn) {
         const c = await pool.connect();
+        let dead: Error | undefined;
         try {
           await c.query("begin");
           const out = await fn(async (sql, params) => (await c.query(sql, params)).rows);
           await c.query("commit");
           return out;
         } catch (e) {
-          await c.query("rollback");
+          await c.query("rollback").catch((x) => (dead = x));
           throw e;
         } finally {
-          c.release();
+          c.release(dead); // a broken connection is thrown away, not reused
         }
       },
     };

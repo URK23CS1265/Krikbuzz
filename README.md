@@ -24,7 +24,7 @@ For Claude: `ant auth login` and `ANTHROPIC_PROFILE=default`, or set `ANTHROPIC_
 
 ## Test it
 
-`npm --prefix web test` starts a real server on a free port with an in-memory database and checks:
+`npm --prefix web test` starts a real server on a free port with an in-memory PostgreSQL and checks (set `TEST_DATABASE_URL` to an empty database to use that instead):
 
 - accounts, and that nobody can make themselves an admin
 - ball numbers without gaps or repeats after a dropped connection, a new match and a server restart
@@ -72,7 +72,7 @@ It needs a host that keeps a Node process running and allows WebSockets, plus Po
 ## Known limits
 
 - One server process. A second copy would need a shared lock for the simulator, and Redis to pass balls and rate limits between them.
-- The demo keeps the last six matches, so points on the leaderboard cover those.
+- The demo keeps the balls of the last six matches. Points are kept for good.
 - The innings rules are simplified: no runs off the bat on a no-ball, and no extra runs on a wide.
 - The Scorer, Overlay, Creator dashboard and Voting pages are prototypes and are not connected to this server.
 - The Tamil and Tanglish text needs a check by a Tamil speaker.
