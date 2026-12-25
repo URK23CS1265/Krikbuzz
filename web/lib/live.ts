@@ -121,7 +121,7 @@ function receive(m: Message) {
       const known = state.balls.at(-1) ?? seen;
       const count = known ? got.filter((b) => b.seq > known.seq).length + (known.run !== got[0]?.run && got.length && !state.balls.length ? got[0].seq - known.seq - 1 : 0) : 0;
       const balls = add(state.balls, got);
-      set({ balls, link: "live", running: m.running, missed: count >= 3 ? { from: known, count } : state.missed });
+      set({ balls, link: "live", running: m.running, at: got.length ? Date.now() : state.at, missed: count >= 3 ? { from: known, count } : state.missed });
       if (balls.length) remember(balls[balls.length - 1]);
       void api<{ messages: Chat[] }>("GET", "/matches/demo/chat").then((r) => set({ chat: r.messages }), () => {});
       void api<{ leaderboard: Leader[] }>("GET", "/matches/demo/leaderboard").then((r) => set({ leaders: r.leaderboard }), () => {});

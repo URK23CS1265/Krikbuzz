@@ -57,13 +57,13 @@
   .hero .screen:is(.four, .six, .out) { width: 94cqw; }
   .screen.four { box-shadow: 0 0 0 1px #3ddc7f, 0 0 60px #3ddc7f99; } .screen.six { box-shadow: 0 0 0 1px #ffc93c, 0 0 60px #ffc93c99; } .screen.out { box-shadow: 0 0 0 1px #ff5a4a, 0 0 60px #ff5a4a99; }
   .score { display: grid; justify-items: center; gap: 4px; }
-  .total { font-size: min(29cqw, 21vh); font-weight: 600; letter-spacing: -0.05em; line-height: 0.9; }
+  .total { min-height: 0.9em; font-size: min(29cqw, 21vh); font-weight: 600; letter-spacing: -0.05em; line-height: 0.9; }
   .total i { font-style: normal; font-weight: 300; opacity: 0.6; margin: 0 0.03em; }
   .overs { font-size: 15px; color: #e6ecf8; }
   .need { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
   .rates { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: 15px; color: #cdd6e8; }
   /* Room for two lines is always kept, so the score above stays still when the words change. */
-  .message { display: grid; justify-items: center; align-content: center; gap: 8px; width: min(100%, 640px); min-height: 92px; font-size: 16px; line-height: 1.35; }
+  .message { display: grid; justify-items: center; align-content: center; gap: 8px; width: min(100%, 640px); min-height: 98px; font-size: 16px; line-height: 1.35; }
   .match .message.glass { padding: 10px 14px; background: linear-gradient(180deg, #1b2742e6, #0b1222f2); }
   .message > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 36px; }
   .message button { min-height: 44px; }
@@ -110,7 +110,8 @@
   .match .panel { min-width: 0; min-height: 0; padding: 14px 16px; display: flex; flex-direction: column; background: linear-gradient(180deg, #1b2742d9, #0b1222eb); }
   .panel.fill { flex: 1; gap: 8px; }
   .cards { flex: 1; min-height: 0; display: grid; gap: 16px; grid-template-rows: minmax(0, 1fr); }
-  .picks { display: grid; gap: 8px; flex: none; }
+  .title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
+  .title h2 span { font-weight: 400; color: var(--quiet); } .title button { min-height: 44px; flex: none; }
   .switch { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: #ffffff14; }
   .switch button { min-height: 44px; padding: 0 8px; border-radius: 999px; color: #d8e0f0; line-height: 1.15; }
   .switch [aria-pressed="true"] { background: linear-gradient(180deg, #ffffff, #d5deef); color: var(--ink); font-weight: 600; }
@@ -175,7 +176,6 @@
     .message { min-height: 84px; }
     .dock { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 12px 20px; }
     .this-over { grid-column: 2; }
-    .picks { grid-auto-flow: column; justify-content: start; grid-auto-columns: minmax(280px, 1fr); }
     .suggested { grid-template-columns: repeat(4, 1fr); }
   }
 }
@@ -196,7 +196,7 @@
     .inside { padding: 8px; gap: 8px; } .view { gap: 8px; }
     .mini { padding: 4px 8px; } .mini .total { font-size: 28px; } .match .panel { padding: 8px 14px; } .match td { padding-block: 3px; }
     .overs-list > li { grid-template-columns: 84px minmax(0, 1fr) auto auto; padding: 4px 0; } .overs-list .over-balls { grid-column: 2; grid-row: 1; } .over-sum { grid-column: 3; } .over-total { grid-column: 4; } .over-name { font-size: 15px; } .over-name span { display: none; }
-    .question { font-size: 18px; } .buckets { margin-top: 6px; } .buckets button { min-height: 52px; } .buckets b { font-size: 18px; }
+    .question { font-size: 18px; } .panel .hint { margin-top: 4px; font-size: 13px; line-height: 1.2; } .panel h2.mt-4 { display: none; } .buckets { margin-top: 6px; } .buckets button { min-height: 52px; } .buckets b { font-size: 18px; }
     .switch button { min-height: 44px; } .pager { padding-top: 4px; }
     .welcome { width: min(720px, 100% - 24px); gap: 8px; padding: 12px 20px; grid-template-columns: 1fr 1fr; } .welcome > :is(h1, p) { grid-column: 1 / -1; } .welcome h1 { font-size: 22px; } .welcome > .grid { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   }
@@ -222,6 +222,10 @@
   @layer components { .dock { grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1.5fr) minmax(0, 1.15fr); } .over-bars { display: block; } }
 }
 @media (min-width: 88rem) { @layer components { .team small { display: inline; } } }
+/* Phones held upright: the round buttons stay on the Live screen, which leaves room for the chase in any language. */
+@media (max-width: 39.99rem) {
+  @layer components { .mini .buttons { display: none; } .pager { gap: 6px; } .pager button { padding-inline: 14px; } .over-name span { display: block; } }
+}
 /* Small phones held upright. */
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
   @layer components {

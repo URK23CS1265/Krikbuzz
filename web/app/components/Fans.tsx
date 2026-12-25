@@ -4,7 +4,7 @@ import { Button } from "@openuidev/react-ui/Button";
 import { Input } from "@openuidev/react-ui/Input";
 import { loadMine, openOver, useLive } from "@/lib/live";
 import { api, useSession } from "@/lib/session";
-import { useWords } from "@/lib/words";
+import { ENGLISH, useWords } from "@/lib/words";
 import { Pages, Segments } from "./Pages";
 
 type Props = { signIn: () => void };
@@ -48,7 +48,7 @@ export function Predict({ signIn }: Props) {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-sm text-quiet">{pick ? w.points : w.rule}</p>
+              <p className="hint mt-3 text-sm text-quiet">{pick ? w.points : w.rule}</p>
             </>
           ) : <p className="question">{balls.length ? w.noOpen : w.connecting}</p>}
           {error && <p role="alert" className="notice bad">{error}</p>}
@@ -142,18 +142,18 @@ export function Chat({ signIn }: Props) {
   );
 }
 
-const SUGGESTED = ["What's the score?", "Who is the top scorer?", "How many sixes so far?", "Who is the best bowler?"];
 export type Asked = { q: string; a?: string; failed?: boolean };
 
 export function Ask({ asked, setAsked }: { asked: Asked[]; setAsked: React.Dispatch<React.SetStateAction<Asked[]>> }) {
   const w = useWords();
   const [draft, setDraft] = useState("");
   const waiting = asked.at(-1) && asked.at(-1)!.a === undefined;
-  const ask = async (q: string) => {
+  /** `sent` is the English form of a translated suggestion, which the server understands even without AI. */
+  const ask = async (q: string, sent = q) => {
     if (!q.trim() || waiting) return;
     setDraft("");
     setAsked((all) => [...all, { q }].slice(-20));
-    const done = await api<{ answer: string }>("POST", "/matches/demo/ask", { question: q }).then((r) => ({ q, a: r.answer }), (e) => ({ q, a: e.message as string, failed: true }));
+    const done = await api<{ answer: string }>("POST", "/matches/demo/ask", { question: sent }).then((r) => ({ q, a: r.answer }), (e) => ({ q, a: e.message as string, failed: true }));
     setAsked((all) => [...all.slice(0, -1), done]);
   };
   return (
@@ -172,7 +172,7 @@ export function Ask({ asked, setAsked }: { asked: Asked[]; setAsked: React.Dispa
           </ol>
         </Pages>
       )}
-      <div className="suggested">{SUGGESTED.map((q) => <button key={q} disabled={waiting} onClick={() => void ask(q)}>{q}</button>)}</div>
+      <div className="suggested">{w.q.map((q, i) => <button key={q} disabled={waiting} onClick={() => void ask(q, ENGLISH.q[i])}>{q}</button>)}</div>
       <form className="say" onSubmit={(e) => { e.preventDefault(); void ask(draft); }}>
         <Input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} aria-label={w.askHint} placeholder={w.askHint} size="large" />
         <Button type="submit" size="large" disabled={waiting}>{w.askBtn}</Button>

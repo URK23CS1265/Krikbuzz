@@ -51,7 +51,7 @@ export function Pages({ children, end }: { children: React.ReactNode; end?: bool
       {/* Always takes its space, so the list doesn't jump when paging starts. */}
       <div className="pager" style={{ visibility: atStart && atEnd ? "hidden" : undefined }}>
         {up}
-        <span className="num text-quiet" role="status">{shown.first + 1} to {shown.last + 1} of {shown.count}</span>
+        <span className="num text-quiet" role="status">{shown.first + 1}–{shown.last + 1} / {shown.count}</span>
         {end && !atEnd ? <Button variant="secondary" onClick={() => setFrom(shown.last + 1 >= shown.count - 1 ? undefined : shown.last + 1)}>{w.newer}</Button> : down}
       </div>
     </>

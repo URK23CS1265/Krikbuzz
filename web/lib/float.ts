@@ -1,7 +1,7 @@
 // The floating score: a canvas played as a muted video, so the browser can keep it above other apps
 // (picture-in-picture, the same feature video sites use). It lives outside React so moving between pages keeps it open.
 import { useSyncExternalStore } from "react";
-import { ballLabel, isLegal, oversText, type Moment } from "./cricket.ts";
+import { ballLabel, isLegal, oversText, runRate, type Moment } from "./cricket.ts";
 import { every, getLive, MOMENT_MS, onNewBall, read } from "./live.ts";
 import { drawGround, drawRetro, lessMotion, STILL_MS } from "./retro.ts";
 import { color } from "./theme.ts";
@@ -40,7 +40,9 @@ function painter(canvas: HTMLCanvasElement) {
 
   return () => {
     const m = getLive();
-    const { summary: s, standing: status, batting, innings } = read(m.balls);
+    const { summary: s, standing, batting, innings } = read(m.balls);
+    const chasing = !s.done && !!s.need && s.ballsLeft > 0;
+    const status = chasing ? { ...standing, text: `Needs ${runRate(s.need!, s.ballsLeft).toFixed(1)} an over` } : standing;
     const over = s.done && innings === 2;
     const stopped = m.link !== "live" ? "Reconnecting" : m.running ? undefined : "Match paused";
     if (moment && performance.now() - moment.start > MOMENT_MS) moment = undefined;

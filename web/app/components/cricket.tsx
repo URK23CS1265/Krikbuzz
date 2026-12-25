@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ballLabel, byOver, isLegal, momentOf, share, type Ball } from "@/lib/cricket";
 import { away, home } from "@/lib/match";
+import { useWords } from "@/lib/words";
 
 const tileKind = (b: Ball) => momentOf(b) ?? (!isLegal(b) ? "extra" : b.runs ? "run" : "");
 
@@ -45,16 +46,17 @@ export function OverBalls({ balls, fresh }: { balls: Ball[]; fresh?: number }) {
   );
 }
 
-/** One bar per over: taller means more runs, a red dot is a batter out. The Overs screen has the same in words. */
+/** One bar per over: taller means more runs, a red dot is a batter out. The scorecard has the same in words. */
 export function OverBars({ balls }: { balls: Ball[] }) {
+  const w = useWords();
   const [at, setAt] = useState<number>();
   const overs = byOver(balls).map((o) => ({ runs: o.reduce((n, b) => n + b.runs, 0), out: o.filter((b) => b.wicket).length }));
   const top = Math.max(...overs.map((o) => o.runs), 6);
   const o = at === undefined ? undefined : overs[at];
   return (
     <div className="over-bars">
-      <h2 className="num">{o ? `Over ${at! + 1}: ${count(o.runs, "run")}${o.out ? `, ${o.out} out` : ""}` : "Runs in each over"}</h2>
-      <div role="img" aria-label="Runs in each over. The Overs screen lists every over in words." onPointerLeave={() => setAt(undefined)}>
+      <h2 className="num">{o ? `${w.over(at! + 1)}: ${o.out ? w.sum(o.runs, o.out) : w.runsOnly(o.runs)}` : w.eachOver}</h2>
+      <div role="img" aria-label={w.eachOver} onPointerLeave={() => setAt(undefined)}>
         {Array.from({ length: 20 }, (_, i) => (
           <span key={i} className={i === at ? "on" : ""} onPointerEnter={() => setAt(i)}>
             {overs[i]?.out > 0 && <i />}
@@ -62,7 +64,7 @@ export function OverBars({ balls }: { balls: Ball[] }) {
           </span>
         ))}
       </div>
-      <p><span>Over 1</span><span><i />Batter out</span><span>20</span></p>
+      <p><span>{w.over(1)}</span><span><i />{w.batterOut}</span><span>20</span></p>
     </div>
   );
 }

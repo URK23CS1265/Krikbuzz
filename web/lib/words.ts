@@ -33,6 +33,10 @@ const en = {
   balls: "Overs", batting: "Batting", bowling: "Bowling",
   say: "Say something about the match", send: "Send", noChat: "No messages yet. Start the conversation.",
   askHint: "Ask about this match", askBtn: "Ask", askNote: "Answers come only from the balls bowled in this match.",
+  now: "being bowled now", wMeans: "W means a batter is out", score: "Score", eachOver: "Runs in each over", batterOut: "Batter out",
+  batter: "Batter", bowler: "Bowler", tRuns: "Runs", tBalls: "Balls", fours: "Fours", sixes: "Sixes", per100: "Runs per 100 balls", given: "Runs given", outs: "Batters out", perOver: "Runs per over",
+  out: "Out", facing: "Facing", notOut: "Not out", extras: (r: number): string => `Plus ${r} from wides, no balls and byes.`, noBalls: "The first ball hasn't been bowled yet.",
+  q: ["What's the score?", "Who is the top scorer?", "How many sixes so far?", "Who is the best bowler?"],
   settings: "Settings", signIn: "Sign in", signOut: "Sign out", create: "Create account", language: "Language", myTeam: "Your team",
   motion: "Animations", on: "On", off: "Off", watch: "Watch live", newer: "Newer", older: "Older",
 };
@@ -66,6 +70,10 @@ const ta: Words = {
   balls: "ஓவர்கள்", batting: "பேட்டிங்", bowling: "பந்துவீச்சு",
   say: "ஆட்டத்தைப் பற்றி சொல்லுங்கள்", send: "அனுப்பு", noChat: "இன்னும் செய்திகள் இல்லை. நீங்கள் தொடங்குங்கள்.",
   askHint: "இந்த ஆட்டத்தைப் பற்றி கேளுங்கள்", askBtn: "கேள்", askNote: "இந்த ஆட்டத்தில் வீசிய பந்துகளிலிருந்து மட்டுமே பதில் வரும்.",
+  now: "இப்போது வீசப்படுகிறது", wMeans: "W என்றால் அவுட்", score: "ஸ்கோர்", eachOver: "ஒவ்வொரு ஓவரிலும் ரன்கள்", batterOut: "அவுட்",
+  batter: "பேட்டர்", bowler: "பந்துவீச்சாளர்", tRuns: "ரன்", tBalls: "பந்து", fours: "4", sixes: "6", per100: "100 பந்துக்கு", given: "கொடுத்த ரன்", outs: "அவுட்", perOver: "ஓவருக்கு",
+  out: "அவுட்", facing: "ஆடுகிறார்", notOut: "அவுட் இல்லை", extras: (r) => `வைடு, நோ பால், பை மூலம் ${r} ரன்கள்.`, noBalls: "முதல் பந்து இன்னும் வீசப்படவில்லை.",
+  q: ["ஸ்கோர் என்ன?", "அதிக ரன் எடுத்தவர் யார்?", "எத்தனை சிக்ஸர்கள்?", "சிறந்த பந்துவீச்சாளர் யார்?"],
   settings: "அமைப்புகள்", signIn: "உள்நுழை", signOut: "வெளியேறு", create: "கணக்கு உருவாக்கு", language: "மொழி", myTeam: "உங்கள் அணி",
   motion: "அசைவுகள்", on: "இயக்கு", off: "நிறுத்து", watch: "நேரலை பார்", newer: "புதியவை", older: "பழையவை",
 };
@@ -98,10 +106,15 @@ const tg: Words = {
   balls: "Overs", batting: "Batting", bowling: "Bowling",
   say: "Match pathi sollunga", send: "Send", noChat: "Innum message illa. Neenga start pannunga.",
   askHint: "Indha match pathi kelunga", askBtn: "Kelu", askNote: "Indha match-la potta balls-la irundhu mattum dhaan badhil varum.",
+  now: "ippo podraanga", wMeans: "W-na out", score: "Score", eachOver: "Ovvoru over runs", batterOut: "Out",
+  batter: "Batter", bowler: "Bowler", tRuns: "Runs", tBalls: "Balls", fours: "Fours", sixes: "Sixes", per100: "100 ball-ku", given: "Kudutha runs", outs: "Eduthadhu", perOver: "Over-ku",
+  out: "Out", facing: "Aadraar", notOut: "Not out", extras: (r) => `Wide, no ball, bye-la ${r} runs.`, noBalls: "First ball innum podala.",
+  q: ["Score enna?", "Top scorer yaaru?", "Evlo sixes?", "Best bowler yaaru?"],
   settings: "Settings", signIn: "Sign in", signOut: "Sign out", create: "Account create pannu", language: "Language", myTeam: "Unga team",
   motion: "Animations", on: "On", off: "Off", watch: "Live paaru", newer: "Pudhusu", older: "Pazhasu",
 };
 const all: Record<Lang, Words> = { en, ta, tg };
 export const LANGS: [Lang, string][] = [["en", "English"], ["ta", "தமிழ்"], ["tg", "Tanglish"]];
 
+export const ENGLISH = en;
 export const useWords = () => all[usePrefs().lang];

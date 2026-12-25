@@ -79,8 +79,8 @@ export function MatchApp() {
   useEffect(() => void document.documentElement.toggleAttribute("data-still", prefs.still), [prefs.still]);
 
   const ready = m.balls.length > 0;
-  const total = <p className="total num"><span key={m.event} className={m.event ? "bump" : ""}>{s.runs}<i>/</i>{s.wickets}</span></p>;
-  const headline = !ready ? w[m.link] : s.done ? (v.innings === 1 ? w.target(s.runs + 1) : v.standing.text) : s.need === undefined ? w.first : w.need(s.need, s.ballsLeft);
+  const total = !ready ? <p className="total" /> : <p className="total num"><span key={m.event} className={m.event ? "bump" : ""}>{s.runs}<i>/</i>{s.wickets}</span></p>;
+  const headline = !ready ? (m.link === "live" ? w.noBalls : w[m.link]) : s.done ? (v.innings === 1 ? w.target(s.runs + 1) : v.standing.text) : s.need === undefined ? w.first : w.need(s.need, s.ballsLeft);
   const need = <p className="need num">{headline}</p>;
   const screen = <BigScreen live={live} moment={moment} />;
   const buttons = (
@@ -114,7 +114,7 @@ export function MatchApp() {
             {screen}
             <div className="score">
               {total}
-              <p className="num overs">{w.innings(v.innings)}. {w.overs(Math.floor(s.legal / 6), s.legal % 6)}</p>
+              {ready && <p className="num overs">{w.innings(v.innings)}. {w.overs(Math.floor(s.legal / 6), s.legal % 6)}</p>}
               {need}
               <p className="rates num">
                 {v.target !== undefined && <span>{w.target(v.target)}</span>}
@@ -124,7 +124,7 @@ export function MatchApp() {
             </div>
             <Message m={m} v={v} />
           </section>
-          <section className="dock glass" aria-label={w.thisOver}>
+          <section className={`dock glass ${ready ? "" : "invisible"}`} aria-label={w.thisOver}>
             {team(v.batting, `batting ${v.batting.code}`, [s.striker, s.nonStriker].map((b, i) => (
               <div key={b.name} className={i === 0 ? "facing" : ""}><dt>{b.name}{i === 0 && <span className="sr-only"> facing now</span>}</dt><dd className="num">{b.runs} <small>{b.balls} balls</small></dd></div>
             )))}
