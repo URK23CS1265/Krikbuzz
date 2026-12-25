@@ -21,30 +21,32 @@ The overlay uses plain CSS because OBS needs a transparent page with fixed geome
 
 | Name | Value | Use |
 |---|---|---|
-| ink | `#14213d` | scoreboard surface, text |
-| page / card | `#eef1f6` / `#ffffff` | backgrounds |
-| quiet / line | `#4a5773` / `#d5dbe6` | secondary text, borders |
-| good | `#15803d` | FOUR, winning, ahead of the rate, connected |
-| goodSoft | `#d3f0dc` | ones, twos and threes |
-| marigold | `#f2b705` | SIX, and "just behind the rate" |
+| night | `#080d18` | behind everything |
+| ink | `#0d1526` | text on light surfaces, dark surfaces on the overlay |
+| text / quiet | `#f4f7fd` / `#a9b5cf` | main and secondary text |
+| page | `#eef1f6` | the scorer's daylight page |
+| good | `#15803d` | FOUR, winning, ahead of the rate, online |
+| marigold | `#f2b705` | SIX, just behind the rate |
 | wicket | `#c81e1e` | OUT, losing, well behind the rate, offline |
 
-Good and bad are always from the batting side. Dots, wides and no-balls stay neutral. Voting never uses these colours.
+Good and bad are always from the batting side. Dots, runs, wides and no-balls stay neutral. Voting never uses these colours.
 
-Type: Anek Tamil (Latin and Tamil). Narrow width for big scores, normal width elsewhere.
-Team colours appear only on team elements.
+Type: Anek Tamil (Latin and Tamil), weight 600 for scores and headings, 400 for the rest. Size and space do the work, not boldness.
 
-## The idea: the rope is the innings
+Surfaces: glass panels lit from above, with a bright top edge and a deep soft shadow. Only fours, sixes, wickets and the next ball glow.
 
-The match page is the ground. The two team colours meet behind an oval, and the boundary rope carries the innings:
-one mark per ball, clockwise from the top, 20 overs to a lap (`web/lib/rope.ts`, `web/app/components/Oval.tsx`).
-The red ball sits where the next delivery will land and moves round as the match goes on.
+## The idea: the innings is the stadium
 
-- Longer mark, more runs. A wicket is a full-length red mark, a wide or no-ball is thin.
-- Pointing at a mark names the ball. "Every ball" below is the same innings as a table, so nothing depends on colour or a mouse.
+The match page is a floodlit ground at night (`web/app/components/Stadium.tsx`, `web/lib/rope.ts`).
+
+- Each over is a section of the stands, left to right. Each ball is a bar of light in it: longer means more runs, a wicket is full length.
+- The red ball marks where the next delivery goes. The over being bowled is outlined.
+- The two team colours are the light coming from each side.
+- The pixel game plays on the stadium's LED screen, which swings forward for FOUR, SIX and OUT.
+- Pointing at a bar names the ball. "Every ball" below is the same innings as a table, so nothing depends on colour or a mouse.
 - Runs left and balls left are two bars on one scale. If the runs bar is longer, the chase is behind.
-- The batters run on the pitch in the middle while the score is live.
-- Team names are set as poster lettering. Cards wear the colour of the team they describe.
+
+The scorer stays bright because it is used outdoors in sunlight.
 
 Where it came from: [the Pinterest study](docs/pinterest-study.md).
 
@@ -54,20 +56,20 @@ The layout changes at 1024px. The CSS is in `web/app/globals.css`.
 
 | Screen | Phone | PC |
 |---|---|---|
-| Match | round ground, batting team above, bowling team below | wide oval, a team on each side, score strip along the bottom |
+| Match | stadium, then chase, then team cards | full-width stadium with a team card on each side and the score strip below |
 | Scorer | thumb keypad | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
-| Voting | two full-width halves, stacked | two full-height halves, side by side |
+| Voting | two lit panels, stacked | two lit panels, side by side |
 
 ## The live signal
 
-Two pixel batters keep running between the wickets on the pitch while a throw races them.
+Two pixel batters keep running between the wickets on the LED screen while a throw races them.
 They stop when the match is paused or over. Offline is only drawn as a sample state (`/match?status=offline`).
 When the server exists, its connection must decide whether they run, so movement never claims a live score that isn't.
 Each new ball slams its tile into the over strip, and a counter shows seconds since the last ball.
 
 ## FOUR, SIX and OUT
 
-An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds across the ground, and the rope lights up in the same colour. It also plays on the overlay and in the floating window.
+An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds on the LED screen, and the boundary lights up in the same colour. It also plays on the overlay and in the floating window.
 The score stays visible throughout. People who ask their device for less motion get a still picture.
 
 ## Floating score

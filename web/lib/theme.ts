@@ -1,10 +1,10 @@
 // Single source for colour: feeds OpenUI's theme and the CSS variables on <html>.
 export const color = {
-  ink: "#14213d", // scoreboard surface, primary text
-  page: "#eef1f6",
-  card: "#ffffff",
-  quiet: "#4a5773",
-  line: "#d5dbe6",
+  ink: "#0d1526", // dark surfaces, and text on light ones
+  night: "#080d18", // behind everything
+  text: "#f4f7fd",
+  quiet: "#a9b5cf",
+  page: "#eef1f6", // light tiles, and the scorer's daylight page
   // Good to bad, always from the batting side. Used as solid labels with words on them.
   marigold: "#f2b705", // SIX, the best ball there is; also "close" on the board
   good: "#15803d", // FOUR, winning, connected

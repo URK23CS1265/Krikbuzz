@@ -40,7 +40,7 @@ export default function Studio() {
       </section>
 
       <section className="grid content-start gap-3">
-        <div className="relative aspect-video overflow-hidden rounded-xl" style={{ background: "repeating-conic-gradient(#9aa3b5 0 25%, #c3c9d6 0 50%) 0 0 / 32px 32px" }}>
+        <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/15" style={{ background: "repeating-conic-gradient(#9aa3b5 0 25%, #c3c9d6 0 50%) 0 0 / 32px 32px" }}>
           <iframe title="Overlay preview" key={play.n} src={play.kind ? `${src}&play=${play.kind}` : src} className="absolute inset-0 size-full border-0" />
         </div>
         <div className="flex flex-wrap gap-2">

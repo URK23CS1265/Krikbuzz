@@ -27,7 +27,7 @@ export function OverlayView() {
       <style>{`
         html, body { background: transparent !important; overflow: hidden; }
         .ov { position: fixed; inset: 0; color: #fff; font-size: ${u(30)}; line-height: 1.25; }
-        .ov .box { background: var(--ink); position: absolute; }
+        .ov .box { background: linear-gradient(180deg, #1b2740f2, #0a101df5); border: 1px solid #ffffff2e; box-shadow: 0 ${u(18)} ${u(50)} #00000073, inset 0 1px 0 #ffffff3d; position: absolute; }
         .ov .slot { width: ${u(56)}; height: ${u(56)}; font-size: ${u(28)}; border-radius: ${u(8)}; }
         .ov .slot.extra { width: ${u(46)}; font-size: ${u(22)}; }
         .ov .slot.empty { border-color: #8b96b3; }
@@ -50,16 +50,16 @@ export function OverlayView() {
 
       {/* Voting steps aside while a FOUR, SIX or OUT plays. */}
       {support && !moment && (
-        <div className="box" style={{ right: u(48), bottom: u(330), width: u(640), padding: u(20), borderRadius: u(4) }}>
+        <div className="box" style={{ right: u(48), bottom: u(330), width: u(640), padding: u(24), borderRadius: u(22) }}>
           <p className="font-bold">Fan support</p>
           <SupportBar homeVotes={votes.home} awayVotes={votes.away} />
         </div>
       )}
 
       <Lane live={!m.paused && !over} moment={moment} style={{ position: "absolute", left: u(64), width: u(1792), bottom: u(223), height: u(88), margin: 0 }} />
-      <div className="box flex items-stretch" style={{ left: u(48), right: u(48), bottom: u(40), boxShadow: moment ? `0 0 0 ${u(8)} var(--${{ four: "good", six: "marigold", out: "wicket" }[moment.kind]})` : undefined, height: u(184), borderRadius: u(4), overflow: "hidden" }}>
-        <div className="flex flex-col justify-center" style={{ background: home.colour, width: u(420), padding: u(28) }}>
-          <p className="poster" style={{ fontSize: u(58) }}>{home.name}</p>
+      <div className="box flex items-stretch" style={{ left: u(48), right: u(48), bottom: u(40), boxShadow: moment ? `0 0 0 ${u(8)} var(--${{ four: "good", six: "marigold", out: "wicket" }[moment.kind]})` : undefined, height: u(184), borderRadius: u(26), overflow: "hidden" }}>
+        <div className="flex flex-col justify-center" style={{ background: `linear-gradient(110deg, ${home.colour}, ${home.colour}55)`, width: u(420), padding: u(28) }}>
+          <p style={{ fontSize: u(44), fontWeight: 650, lineHeight: 1.05 }}>{home.name}</p>
           <p style={{ fontSize: u(24) }}>{channel}</p>
         </div>
         <div className="condensed flex flex-col justify-center" style={{ width: u(330), paddingLeft: u(28) }}>
@@ -78,8 +78,8 @@ export function OverlayView() {
           </p>
           <OverStrip balls={s.thisOver} fresh={fresh.seq} />
         </div>
-        <div className="flex flex-col justify-center" style={{ background: away.colour, width: u(250), padding: u(24) }}>
-          <p className="poster" style={{ fontSize: u(44) }}>{away.name}</p>
+        <div className="flex flex-col justify-center" style={{ background: `linear-gradient(250deg, ${away.colour}, ${away.colour}55)`, width: u(250), padding: u(24) }}>
+          <p style={{ fontSize: u(34), fontWeight: 650, lineHeight: 1.05 }}>{away.name}</p>
           <p className="num" style={{ fontSize: u(24) }}>Target {target}</p>
         </div>
       </div>

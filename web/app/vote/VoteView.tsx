@@ -32,7 +32,7 @@ export function VoteView() {
         // Equal size, no percentages: choose before seeing what others picked.
         <div className="faceoff grid">
           {(["home", "away"] as const).map((side) => (
-            <button key={side} className="team-btn poster" style={{ background: teams[side].colour }} aria-pressed={choice === side} onClick={() => vote(side)}>
+            <button key={side} className="team-btn" style={{ "--team": teams[side].colour } as React.CSSProperties} aria-pressed={choice === side} onClick={() => vote(side)}>
               {teams[side].name}
             </button>
           ))}

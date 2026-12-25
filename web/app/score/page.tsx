@@ -6,6 +6,7 @@ import { ballLabel, chase, DISMISSALS, eligibleBowlers, isLegal, numbered, overs
 import { publish, resetLive, useLive, withBall, type Live } from "@/lib/live";
 import { bowlerNames, home, target } from "@/lib/match";
 import { OverStrip } from "../components/cricket";
+import { Daylight } from "../providers";
 
 type Dialog = "wicket" | "undo" | "correct" | "batter" | "bowler" | "end" | "reset";
 const TITLES: Record<Dialog, string> = {
@@ -80,6 +81,7 @@ export default function Scorer() {
   });
 
   return (
+    <Daylight>
     <main className="phone desk">
       <header className="at-head flex items-center justify-between">
         <p className={`state ${online ? "good" : "bad"}`} role="status">{online ? "Online" : `Offline, ${pending} waiting to send`}</p>
@@ -189,5 +191,6 @@ export default function Scorer() {
         </div>
       </Modal>
     </main>
+    </Daylight>
   );
 }

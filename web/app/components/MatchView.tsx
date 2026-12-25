@@ -6,8 +6,8 @@ import { ballLabel, chase, MAX_BALLS, numbered, oversText, runRate, summarize } 
 import { useFresh, useLive, useMoment } from "@/lib/live";
 import { away, home, lastSeenIndex, target } from "@/lib/match";
 import { BattingCard, BowlingCard, InningsWall, OverStrip } from "./cricket";
-import { BallAge, FloatPanel, Lane, Scene } from "./Game";
-import { Rope, RopeKey } from "./Oval";
+import { BallAge, BigScreen, FloatPanel } from "./Game";
+import { Stadium, StadiumKey } from "./Stadium";
 
 // Shown with ?status= to design each state; ages here are sample values.
 const STATUS: Record<string, [string, string]> = {
@@ -73,46 +73,42 @@ export function MatchView() {
 
       <section className="arena" aria-label="Score">
         <h1 className="sr-only">{home.name} batting against {away.name}</h1>
-        <div className="side batting">
-          <h2 className="poster">{home.name}</h2>
+        <div className="stage">
+          <Stadium balls={balls} fresh={fresh.seq} moment={moment?.kind} className="lg:hidden" />
+          <Stadium balls={balls} fresh={fresh.seq} moment={moment?.kind} wide className="hidden lg:block" />
+          <BigScreen live={!state} moment={moment} />
+          <div className="score">
+            <p className="total num"><span key={fresh.id} className={fresh.id ? "bump" : ""}>{now.runs}<i>/</i>{now.wickets}</span></p>
+            <p className="num overs">{oversText(now.legal)} of 20 overs</p>
+          </div>
+        </div>
+
+        <div className="chase">
+          {!over && <p className="need" lang={lang === "ta" ? "ta" : "en"}>{CHASE[lang](now.need!, now.ballsLeft)}</p>}
+          <p className={`tone tone-${standing.tone}`}>{standing.text}</p>
+        </div>
+
+        <div className="team batting glass">
+          <h2>{home.name}</h2>
           <dl>
             {[now.striker, now.nonStriker].map((b, i) => (
               <div key={b.name} className={i === 0 ? "facing" : ""}>
                 <dt>{b.name}{i === 0 && <span className="sr-only"> on strike</span>}</dt>
-                <dd className="num">{b.runs} <small>({b.balls})</small></dd>
+                <dd className="num">{b.runs} <small>{b.balls} {b.balls === 1 ? "ball" : "balls"}</small></dd>
               </div>
             ))}
           </dl>
         </div>
-
-        <div className="oval">
-          <Rope balls={balls} fresh={fresh.seq} moment={moment?.kind} w={760} h={760} className="lg:hidden" />
-          <Rope balls={balls} fresh={fresh.seq} moment={moment?.kind} w={1000} h={760} everyOver className="hidden lg:block" />
-          <div className="middle">
-            <p className="poster total"><span key={fresh.id} className={fresh.id ? "bump" : ""}>{now.runs}/{now.wickets}</span></p>
-            <p className="num overs">{oversText(now.legal)} of 20 overs</p>
-            <div className={`pitch ${moment ? "invisible" : ""}`}><Lane live={!state} moment={null} /></div>
-            <div className={moment ? "invisible" : ""}>
-              {!over && <p className="need" lang={lang === "ta" ? "ta" : "en"}>{CHASE[lang](now.need!, now.ballsLeft)}</p>}
-              <p className={`tone tone-${standing.tone}`}>{standing.text}</p>
-            </div>
-          </div>
-          <div className="play"><Scene moment={moment} w={168} h={84} clear className={moment ? "size-full" : "hidden"} /></div>
-        </div>
-
-        <div className="side bowling">
-          <h2 className="poster">{away.name}</h2>
+        <div className="team bowling glass">
+          <h2>{away.name}</h2>
           <dl>
-            <div><dt>Made</dt><dd className="num">{target - 1}/6</dd></div>
-            {now.bowler && <div className="facing"><dt>{now.bowler.name}</dt><dd className="num">{now.bowler.wickets}/{now.bowler.runs} <small>({oversText(now.bowler.legal)})</small></dd></div>}
+            {now.bowler && <div className="facing"><dt>{now.bowler.name}</dt><dd className="num">{now.bowler.wickets}/{now.bowler.runs} <small>{oversText(now.bowler.legal)} overs</small></dd></div>}
+            <div><dt>Made</dt><dd className="num">{target - 1}/6 <small>20 overs</small></dd></div>
           </dl>
         </div>
 
-        <div className="lower">
-          <div>
-            <p className="label">This over</p>
-            <OverStrip balls={now.thisOver} fresh={fresh.seq} />
-          </div>
+        <div className="lower glass">
+          <OverStrip balls={now.thisOver} fresh={fresh.seq} />
           <div className="race">
             <Left label="Runs left" left={now.need!} all={target} />
             <Left label="Balls left" left={now.ballsLeft} all={MAX_BALLS} />
@@ -126,7 +122,7 @@ export function MatchView() {
 
       <section className="panel at-wall">
         <h2>Every ball</h2>
-        <RopeKey />
+        <StadiumKey />
         <div className="overflow-x-auto"><InningsWall balls={balls} fresh={fresh.seq} /></div>
       </section>
 

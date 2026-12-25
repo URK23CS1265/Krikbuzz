@@ -4,7 +4,7 @@ import { Button } from "@openuidev/react-ui/Button";
 import type { Moment } from "@/lib/cricket";
 import { prepareFloat, toggleFloat, useFloat } from "@/lib/float";
 import { toggleDemo, useDemo } from "@/lib/live";
-import { drawLane, drawRetro, LANE_H, lessMotion, STILL_MS, type LaneState } from "@/lib/retro";
+import { drawGround, drawLane, drawRetro, LANE_H, lessMotion, STILL_MS, type LaneState } from "@/lib/retro";
 
 type Now = { kind: Moment; id: number } | null;
 const FRAME_MS = 83;
@@ -71,6 +71,23 @@ export function Lane({ live, moment, className, style }: { live: boolean; moment
     drawLane(c, w, clock.current, state, since);
   }, state !== "rest", `${state}${moment?.id}`);
   return <canvas ref={ref} height={LANE_H} className={`pixel lane ${className ?? ""}`} style={style} aria-hidden />;
+}
+
+const SCREEN_H = 42;
+/** The stadium's LED screen. The batters run on it while the score is live; FOUR, SIX and OUT play on it. */
+export function BigScreen({ live, moment }: { live: boolean; moment: Now }) {
+  const clock = useRef(0);
+  const ref = useArt(SCREEN_H, (c, w, since) => {
+    if (moment) return drawRetro(c, w, SCREEN_H, moment.kind, since);
+    if (live) clock.current += FRAME_MS;
+    drawGround(c, w, SCREEN_H, clock.current, live ? "run" : "rest");
+  }, live || !!moment, `${live}${moment?.id}`);
+  return (
+    <div className={`screen ${moment?.kind ?? ""}`}>
+      <canvas ref={ref} height={SCREEN_H} className="pixel" aria-hidden />
+      <Announce moment={moment} />
+    </div>
+  );
 }
 
 /** Seconds since the last ball, counting up on its own. */

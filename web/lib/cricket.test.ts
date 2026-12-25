@@ -76,14 +76,15 @@ test("innings wall: overs, their totals and ball numbers", () => {
 });
 
 test("rope: even spacing, outward direction, one mark per ball", () => {
-  const at = rope(434, 314);
+  const at = rope(520, 200);
   const gaps = Array.from({ length: 40 }, (_, i) => {
     const [a, b] = [at(i / 40), at((i + 1) / 40)];
     return Math.hypot(b.x - a.x, b.y - a.y);
   });
   assert.ok(Math.max(...gaps) - Math.min(...gaps) < 1);
-  assert.ok(Math.abs(at(0).y + 314) < 0.01 && at(0).ny < -0.99);
-  assert.ok(Math.abs(at(0.25).x - 434) < 0.5);
+  // the middle of the innings is straight ahead, the two ends mirror each other
+  assert.ok(Math.abs(at(0.5).y + 200) < 0.01 && at(0.5).ny < -0.99);
+  assert.ok(at(0).x < 0 && Math.abs(at(0).x + at(1).x) < 0.01 && Math.abs(at(0).y - at(1).y) < 0.01);
   const marks = ropeMarks(balls);
   assert.deepEqual(marks.filter((m) => m.ball).map((m) => m.ball!.seq), balls.map((b) => b.seq));
   assert.equal(marks.length, balls.length + 12); // two overs left
