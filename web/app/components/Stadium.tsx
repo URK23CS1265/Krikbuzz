@@ -62,7 +62,7 @@ export function Stadium({ balls, fresh, moment, wide, className }: { balls: Ball
 
   return (
     <div className={`stadium ${className ?? ""}`}>
-      <svg viewBox={`${-v.cx} ${-v.cy} ${v.w} ${v.h}`} role="img" aria-label="The innings as a stadium: each over is a section of the stands and each ball a bar of light. Every ball is listed under Every ball." onPointerMove={find} onPointerLeave={() => setNear(undefined)}>
+      <svg viewBox={`${-v.cx} ${-v.cy} ${v.w} ${v.h}`} role="img" aria-label="The innings as a stadium: each over is a section of the stands and each ball a bar of light. The same balls are listed in words under Over by over." onPointerMove={find} onPointerLeave={() => setNear(undefined)}>
         <defs>
           <radialGradient id={`${id}t`} cx="50%" cy="42%" r="62%">
             <stop offset="0" stopColor="#3f9a5c" /><stop offset="0.55" stopColor="#22683f" /><stop offset="1" stopColor="#0d3323" />
@@ -151,15 +151,5 @@ export function Stadium({ balls, fresh, moment, wide, className }: { balls: Ball
         </p>
       )}
     </div>
-  );
-}
-
-export function StadiumKey() {
-  return (
-    <ul className="rope-key" aria-label="Light colours in the stadium">
-      {([["dot", "Dot"], ["run", "Runs"], ["four", "Four"], ["six", "Six"], ["out", "Wicket"], ["extra", "Wide or no ball"]] as const).map(([k, label]) => (
-        <li key={k}><i style={{ background: LIGHT[k], width: k === "extra" ? 3 : 6 }} aria-hidden />{label}</li>
-      ))}
-    </ul>
   );
 }

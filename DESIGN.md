@@ -43,7 +43,7 @@ The match page is a floodlit ground at night (`web/app/components/Stadium.tsx`, 
 - The red ball marks where the next delivery goes. The over being bowled is outlined.
 - The two team colours are the light coming from each side.
 - The pixel game plays on the stadium's LED screen, which swings forward for FOUR, SIX and OUT.
-- Pointing at a bar names the ball. "Every ball" below is the same innings as a table, so nothing depends on colour or a mouse.
+- Pointing at a bar names the ball. "Over by over" below tells the same innings in plain words, newest first, so nothing depends on colour, a mouse or knowing cricket terms.
 - Runs left and balls left are two bars on one scale. If the runs bar is longer, the chase is behind.
 
 The scorer stays bright because it is used outdoors in sunlight.
@@ -56,9 +56,19 @@ The layout changes at 1024px. The CSS is in `web/app/globals.css`.
 
 | Screen | Phone | PC |
 |---|---|---|
-| Match | stadium, then chase, then team cards | full-width stadium with a team card on each side and the score strip below |
-| Scorer | thumb keypad | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
+| Match | stadium, chase, team cards, this over; menu under the thumb | stadium with a team card on each side and the score strip below; menu on the left |
+| Scorer | thumb keypad, other tools behind More | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
 | Voting | two lit panels, stacked | two lit panels, side by side |
+
+## One screen at a time
+
+The match page is an app, not a scrolling page. A menu (bottom bar on phones, left rail on a PC) switches between Live, Overs,
+Players, Missed, Pop out and Vote (Play on the submission page). The score, chase and running batters stay on every screen.
+
+- The view is in the address (`?view=overs`), so the back button and shared links work.
+- The list of overs works out how many fit and turns pages.
+- Screens under 540px tall (a phone on its side, very large text) may scroll, so nothing is ever cut off.
+- Words are plain: "Far behind", "2 out for 32 runs", "Facing now". Short codes stay on the scorer and the overlay.
 
 ## The live signal
 

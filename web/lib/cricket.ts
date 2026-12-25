@@ -6,6 +6,10 @@ export type Ball = { seq: number; bowler: string; runs: number; extra?: Extra; w
 export const MAX_BALLS = 120; // 20 overs
 
 export const isLegal = (b: Ball) => b.extra !== "wd" && b.extra !== "nb";
+export const oversPlain = (legal: number) => {
+  const [o, b] = [Math.floor(legal / 6), legal % 6];
+  return b ? `${o} ${o === 1 ? "over" : "overs"} and ${b} ${b === 1 ? "ball" : "balls"} of 20 overs` : `${o} of 20 overs`;
+};
 export const oversText = (legal: number) => `${Math.floor(legal / 6)}.${legal % 6}`;
 /** Scorebook ball number for the nth legal ball: the sixth of the 17th over is 16.6, not 17.0. */
 export const ballNumber = (n: number) => `${Math.floor((n - 1) / 6)}.${((n - 1) % 6) + 1}`;
@@ -113,8 +117,8 @@ export function chase(s: Summary, team: string, ended = false): { text: string; 
   }
   if (s.legal === 0) return { text: "Chase starts now", tone: "warn" };
   const gap = runRate(need, s.ballsLeft) - runRate(s.runs, s.legal);
-  if (gap <= 0) return { text: "Ahead of the rate", tone: "good" };
-  return gap <= 2 ? { text: "Just behind the rate", tone: "warn" } : { text: "Well behind the rate", tone: "bad" };
+  if (gap <= 0) return { text: "Ahead", tone: "good" };
+  return gap <= 2 ? { text: "Slightly behind", tone: "warn" } : { text: "Far behind", tone: "bad" };
 }
 
 /** Nobody bowls two overs in a row or more than four. shortcut: hard-coded T20 rule, make it a match setting. */

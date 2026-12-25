@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ballNumber, byOver, chase, eligibleBowlers, momentOf, numbered, oversText, runRate, share, summarize, type Ball } from "./cricket.ts";
+import { ballNumber, byOver, chase, eligibleBowlers, momentOf, numbered, oversPlain, oversText, runRate, share, summarize, type Ball } from "./cricket.ts";
 import { rope, ropeMarks } from "./rope.ts";
 import { balls, battingOrder, bowlerNames, lastSeenIndex, target, votes } from "./match.ts";
 
@@ -25,6 +25,8 @@ test("last wicket is the latest one, not the last in batting order", () => {
 
 test("overs, rates and vote share", () => {
   assert.equal(oversText(118), "19.4");
+  assert.equal(oversPlain(108), "18 of 20 overs");
+  assert.equal(oversPlain(7), "1 over and 1 ball of 20 overs");
   assert.equal(ballNumber(102), "16.6");
   assert.equal(ballNumber(103), "17.1");
   assert.equal(runRate(10, 0), 0);
@@ -48,8 +50,8 @@ test("chase words and tones: behind, won, lost, tied", () => {
   const ball = (seq: number, runs: number): Ball => ({ seq, runs, bowler: "x" });
   const sixes = (n: number) => Array.from({ length: n }, (_, i) => ball(i + 1, 6));
   const at = (n: number, goal: number, ended = false) => chase(summarize(sixes(n), ["a", "b"], goal), "Team", ended);
-  assert.deepEqual(chase(summarize(balls, battingOrder, target), "Team"), { text: "Well behind the rate", tone: "bad" });
-  assert.deepEqual(at(2, 100), { text: "Ahead of the rate", tone: "good" });
+  assert.deepEqual(chase(summarize(balls, battingOrder, target), "Team"), { text: "Far behind", tone: "bad" });
+  assert.deepEqual(at(2, 100), { text: "Ahead", tone: "good" });
   assert.deepEqual(at(2, 12), { text: "Team won by 10 wickets", tone: "good" });
   assert.deepEqual(at(2, 13, true), { text: "Match tied", tone: "warn" });
   assert.deepEqual(at(2, 14, true), { text: "Team lost by 1 run", tone: "bad" });

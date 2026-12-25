@@ -8,7 +8,7 @@ import { bowlerNames, home, target } from "@/lib/match";
 import { OverStrip } from "../components/cricket";
 import { Daylight } from "../providers";
 
-type Dialog = "wicket" | "undo" | "correct" | "batter" | "bowler" | "end" | "reset";
+type Dialog = "wicket" | "undo" | "correct" | "batter" | "bowler" | "end" | "reset" | "more";
 const TITLES: Record<Dialog, string> = {
   wicket: "How was the batter out?",
   undo: "Undo the last ball?",
@@ -17,6 +17,7 @@ const TITLES: Record<Dialog, string> = {
   bowler: "Who is bowling?",
   end: "End this innings?",
   reset: "Go back to the sample match?",
+  more: "More",
 };
 
 export default function Scorer() {
@@ -80,6 +81,18 @@ export default function Scorer() {
     return () => removeEventListener("keydown", press);
   });
 
+  const undo = <Button variant="secondary" size="large" buttonType="destructive" disabled={!balls.length} onClick={() => setDialog("undo")}>Undo</Button>;
+  const tools = (
+    <>
+          <Button variant="secondary" size="large" onClick={() => setDialog("correct")}>Correct</Button>
+          <Button variant="secondary" size="large" disabled={!nextUp.length} onClick={() => setDialog("batter")}>Change batter</Button>
+          <Button variant="secondary" size="large" onClick={() => setDialog("bowler")}>Change bowler</Button>
+          <Button variant="secondary" size="large" onClick={() => { save({ ...m, paused: !paused }); setDialog(undefined); }}>{paused ? "Resume match" : "Pause match"}</Button>
+          <Button variant="secondary" size="large" buttonType="destructive" onClick={() => { if (!ended) return setDialog("end"); save({ ...m, ended: false }); setDialog(undefined); }}>{ended ? "Reopen innings" : "End innings"}</Button>
+          <Button variant="tertiary" size="large" disabled={!online} onClick={() => setDialog("reset")}>Reset sample</Button>
+    </>
+  );
+
   return (
     <Daylight>
     <main className="phone desk">
@@ -134,18 +147,18 @@ export default function Scorer() {
         </ol>
       </section>
 
-      <div className="at-tools mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
-        <Button variant="secondary" size="large" buttonType="destructive" disabled={!balls.length} onClick={() => setDialog("undo")}>Undo</Button>
-        <Button variant="secondary" size="large" onClick={() => setDialog("correct")}>Correct</Button>
-        <Button variant="secondary" size="large" disabled={!nextUp.length} onClick={() => setDialog("batter")}>Change batter</Button>
-        <Button variant="secondary" size="large" onClick={() => setDialog("bowler")}>Change bowler</Button>
-        <Button variant="secondary" size="large" onClick={() => save({ ...m, paused: !paused })}>{paused ? "Resume match" : "Pause match"}</Button>
-        <Button variant="secondary" size="large" buttonType="destructive" onClick={() => (ended ? save({ ...m, ended: false }) : setDialog("end"))}>{ended ? "Reopen innings" : "End innings"}</Button>
-        <Button variant="tertiary" size="large" disabled={!online} onClick={() => setDialog("reset")}>Reset sample</Button>
+      <div className="at-tools mt-4 hidden grid-cols-2 gap-2 border-t border-line pt-4 lg:grid">
+        {undo}
+        {tools}
+      </div>
+      <div className="grid grid-cols-2 gap-2 lg:hidden">
+        {undo}
+        <Button variant="secondary" size="large" onClick={() => setDialog("more")}>More</Button>
       </div>
 
       <Modal title={dialog ? TITLES[dialog] : ""} open={!!dialog} onOpenChange={(open) => !open && setDialog(undefined)} size="sm">
         <div className="grid gap-2">
+          {dialog === "more" && tools}
           {dialog === "wicket" && DISMISSALS.map((d) => (
             <Button key={d} variant="secondary" size="large" disabled={s.freeHit && d !== "Run out"} onClick={() => add(0, undefined, d)}>{d}</Button>
           ))}

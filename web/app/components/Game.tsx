@@ -112,7 +112,7 @@ export function FloatPanel() {
   const [error, setError] = useState(false);
   useEffect(() => void prepareFloat(), []);
   return (
-    <section className="panel at-float">
+    <section className="panel">
       <h2>Keep the score on top</h2>
       <p className="mt-1 text-sm text-quiet">
         {state === "unsupported"

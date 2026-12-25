@@ -50,7 +50,7 @@ export function SubmissionTabs() {
       </TabsContent>
 
       <TabsContent value="chat">
-        <ul className="grid gap-1">{chat.map((m, i) => <li key={i} className="border-b border-line py-1 break-words">{m}</li>)}</ul>
+        <ul className="grid gap-1">{chat.slice(-6).map((m, i) => <li key={i} className="border-b border-line py-1 break-words">{m}</li>)}</ul>
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) setChat([...chat, draft.trim()]); setDraft(""); }}>
           <Input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={200} aria-label="Message" placeholder="Say something about the match" className="flex-1" />
           <Button type="submit">Send</Button>
