@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Moment } from "@/lib/cricket";
 import { prepareFloat, toggleFloat, useFloat } from "@/lib/float";
-import { drawGround, drawLane, drawRetro, LANE_H, lessMotion, STILL_MS, type LaneState } from "@/lib/retro";
+import { drawGround, drawLane, drawRetro, drawTakeover, LANE_H, lessMotion, STILL_MS, TAKEOVER_MS, type LaneState } from "@/lib/retro";
 
 type Now = { kind: Moment; id: number } | null;
 const FRAME_MS = 83;
@@ -86,6 +86,19 @@ export function BigScreen({ live, moment }: { live: boolean; moment: Now }) {
       <Announce moment={moment} />
     </div>
   );
+}
+
+/** A 4, a 6 or a wicket takes the whole Live screen, with the new score on it. Mount with a new key for each one. */
+export function Takeover({ kind, children }: { kind: Moment; children: React.ReactNode }) {
+  const [shown, setShown] = useState(true);
+  const [still] = useState(children); // keeps this ball's name and score if another ball arrives early
+  const [h] = useState(() => Math.round(90 * Math.max(innerHeight / innerWidth, 1)));
+  const ref = useArt(h, (c, w, since) => drawTakeover(c, w, h, kind, since), true, kind);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(false), TAKEOVER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return <div className={`takeover ${kind} ${shown ? "" : "over"}`} aria-hidden><canvas ref={ref} height={h} className="pixel" /><div>{still}</div></div>;
 }
 
 /** The browser floats the score above other apps, the way video sites do. Hidden where that isn't possible. */

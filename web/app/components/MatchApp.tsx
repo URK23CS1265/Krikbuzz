@@ -9,7 +9,7 @@ import { useWords } from "@/lib/words";
 import { Dialogs, Welcome, type Dialog } from "./Account";
 import { OverBalls, OverBars } from "./cricket";
 import { Ask, bucketText, Chat, Predict, type Asked } from "./Fans";
-import { BigScreen, FloatButton } from "./Game";
+import { BigScreen, FloatButton, Takeover } from "./Game";
 import { goTo, Menu, useView } from "./Menu";
 import { Scenery } from "./Scenery";
 import { Scorecard } from "./Scorecard";
@@ -78,7 +78,8 @@ export function MatchApp() {
   const signIn = () => setDialog("account");
   useEffect(() => void document.documentElement.toggleAttribute("data-still", prefs.still), [prefs.still]);
 
-  const ready = m.balls.length > 0;
+  const last = m.balls.at(-1);
+  const ready = !!last;
   const total = !ready ? <p className="total" /> : <p className="total num"><span key={m.event} className={m.event ? "bump" : ""}>{s.runs}<i>/</i>{s.wickets}</span></p>;
   const headline = !ready ? (m.link === "live" ? w.noBalls : w[m.link]) : s.done ? (v.innings === 1 ? w.target(s.runs + 1) : v.standing.text) : s.need === undefined ? w.first : w.need(s.need, s.ballsLeft);
   const need = <p className="need num">{headline}</p>;
@@ -124,6 +125,12 @@ export function MatchApp() {
             </div>
             <Message m={m} v={v} />
           </section>
+          {moment && last && (
+            <Takeover key={moment.id} kind={moment.kind}>
+              <p>{last.striker}, {moment.kind === "out" ? w.out.toLowerCase() : w.runsOnly(last.runs)}</p>
+              <p className="total num">{last.score.runs}<i>/</i>{last.score.wickets}</p>
+            </Takeover>
+          )}
           <section className={`dock glass ${ready ? "" : "invisible"}`} aria-label={w.thisOver}>
             {team(v.batting, `batting ${v.batting.code}`, [s.striker, s.nonStriker].map((b, i) => (
               <div key={b.name} className={i === 0 ? "facing" : ""}><dt>{b.name}{i === 0 && <span className="sr-only"> facing now</span>}</dt><dd className="num">{b.runs} <small>{b.balls} balls</small></dd></div>

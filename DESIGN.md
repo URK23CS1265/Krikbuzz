@@ -32,10 +32,15 @@ The ball keeps turning, and two pixel batters keep running between the wickets o
 The server connection decides whether they run: they stop when the match is paused or the phone is offline, and the header says which.
 Each new ball slams its tile into the over strip, and the header says how long ago the score changed.
 
-## FOUR, SIX and OUT
+## Quiet, then loud
 
-An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds on the big screen while the ball and stumps react in the real scene. It also plays on the overlay and in the floating window.
-The screen opens sideways for it, so the score never moves. People who ask their device for less motion get a still picture.
+Most of the time the ground is dark and the score is the brightest thing on the screen.
+Only a 4, a 6 or a wicket is loud: it takes the whole Live screen for two seconds (`Takeover` in `web/app/components/Game.tsx`).
+Runs are green with a huge 4 or 6. A wicket is red with a huge OUT over the broken stumps. The batter's name and the new score are always on it.
+
+- It is gone before the next ball, and clicks pass through it, so the menu keeps working.
+- On Scorecard, Predict, Chat and Ask it plays only on the small screen at the top, so nobody is interrupted while typing or choosing.
+- People who turn animations off, or ask their device for less motion, get a still picture.
 
 ## Floating score
 

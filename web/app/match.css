@@ -1,32 +1,30 @@
 @layer components {
   /* The picture fills the screen; everything else sits on top of it. */
   .scenery { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--night); --mx: 0; --my: 0; }
-  .plate { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); max-width: none; object-fit: cover; object-position: 50% 100%; transform: translate(calc(var(--mx) * -10px), calc(var(--my) * -6px)); transition: filter 400ms ease, scale 400ms ease; }
-  .hit { opacity: 0; }
-  .out .hit { animation: hit 2800ms linear both; }
-  @keyframes hit { 0%, 11.9% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; } }
+  .plate { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); max-width: none; object-fit: cover; object-position: 50% 100%; transform: translate(calc(var(--mx) * -10px), calc(var(--my) * -6px)); filter: brightness(0.26) saturate(0.6); transition: filter 400ms ease, scale 400ms ease; }
   /* Each team lights the ground from its own side, in whatever colours the match uses. */
-  .team-light { position: absolute; inset: 0; background: radial-gradient(52% 70% at 0% 42%, color-mix(in srgb, var(--home) 44%, transparent), transparent), radial-gradient(52% 70% at 100% 42%, color-mix(in srgb, var(--away) 44%, transparent), transparent); mix-blend-mode: screen; }
+  .team-light { position: absolute; inset: 0; background: radial-gradient(52% 70% at 0% 42%, color-mix(in srgb, var(--home) 44%, transparent), transparent), radial-gradient(52% 70% at 100% 42%, color-mix(in srgb, var(--away) 44%, transparent), transparent); mix-blend-mode: screen; opacity: 0.3; }
   .shade { position: absolute; inset: 0; background: radial-gradient(46% 36% at 50% 36%, #050a1699, transparent), linear-gradient(180deg, #050a1680, transparent 22%, transparent 68%, #050a16cc); transition: box-shadow 500ms ease; }
-  .four .shade { box-shadow: inset 0 0 22vmin #2fd873b3; } .six .shade { box-shadow: inset 0 0 22vmin #ffc93cb3; } .out .shade { box-shadow: inset 0 0 22vmin #ff4030b3; }
-  .quiet .plate { filter: blur(14px) brightness(0.42); scale: 1.06; }
+  .four .shade { box-shadow: inset 0 0 22vmin #2fd873b3; } .six .shade { box-shadow: inset 0 0 22vmin #5fe07ab3; } .out .shade { box-shadow: inset 0 0 22vmin #ff4030b3; }
+  .quiet .plate { filter: blur(14px) brightness(0.22); scale: 1.06; }
   .quiet .ball-path, .quiet .ball-shadow { display: none; }
 
   .ball-path, .ball-shadow { position: absolute; --size: 21vw; width: var(--size); right: 9vw; bottom: calc(100% - var(--ball-line, 70%)); }
   .ball-path { aspect-ratio: 1; translate: calc(var(--mx) * -34px) calc(var(--my) * -18px); }
   .ball-shadow { height: calc(var(--size) * 0.2); translate: calc(var(--mx) * -34px) 46%; background: radial-gradient(closest-side, #000000d9, transparent); }
-  .ball { width: 100%; height: 100%; background: url(/art/ball.webp) 0 0 / 600% 400%; animation: spin-x 600ms steps(6, jump-none) infinite, spin-y 2400ms steps(4, jump-none) infinite; }
+  .ball { width: 100%; height: 100%; filter: brightness(0.42); background: url(/art/ball.webp) 0 0 / 600% 400%; animation: spin-x 600ms steps(6, jump-none) infinite, spin-y 2400ms steps(4, jump-none) infinite; }
   .ball.still { animation: none; }
   @keyframes spin-x { from { background-position-x: 0; } to { background-position-x: 100%; } }
   @keyframes spin-y { from { background-position-y: 0; } to { background-position-y: 100%; } }
-  .four .ball, .six .ball, .out .ball { animation-duration: 220ms, 880ms; }
-  .four .ball-path { animation: race 2800ms cubic-bezier(0.35, 0.3, 0.6, 1) both; }
-  .six .ball-path { animation: fly 2800ms cubic-bezier(0.35, 0.3, 0.6, 1) both; }
-  .out .ball-path { animation: strike 2800ms linear both; }
-  .four .ball-shadow, .six .ball-shadow, .out .ball-shadow { opacity: 0; }
-  @keyframes race { 0% { transform: none; } 48% { transform: translate(-18vw, -22vh) scale(0.07); opacity: 1; } 52%, 86% { transform: translate(-18vw, -22vh) scale(0.07); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
-  @keyframes fly { 0% { transform: none; } 58% { transform: translate(-26vw, -78vh) scale(0.05); opacity: 1; } 62%, 86% { transform: translate(-26vw, -78vh) scale(0.05); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
-  @keyframes strike { 0% { transform: none; opacity: 1; } 12% { transform: translate(var(--to-stumps, -46vw), -12vh) scale(0.45); opacity: 1; } 13%, 86% { transform: translate(var(--to-stumps, -46vw), -12vh) scale(0.45); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+  /* A 4, a 6 or a wicket: the only time the screen is loud. Clicks pass through, so the menu still works. */
+  .takeover { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: url(/art/tall.webp) 50% 100% / cover; animation: takeover 2100ms linear both; }
+  .takeover.out { background-image: url(/art/tall-out.webp); }
+  .takeover.over { display: none; }
+  .takeover canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .takeover > div { position: absolute; inset: auto 0 9%; text-align: center; color: #fff; font-size: clamp(24px, 4.4vh, 44px); font-weight: 600; line-height: 1.1; text-shadow: 0 2px 0 #0006, 0 4px 24px #0008; }
+  .takeover .total { font-size: clamp(56px, 13vh, 130px); min-height: 0; }
+  @keyframes takeover { 0% { opacity: 0; } 5%, 86% { opacity: 1; } 100% { opacity: 0; } }
 
   /* The match app: one screen, never scrolled. Phones held upright come first. */
   .match { position: relative; isolation: isolate; height: 100dvh; overflow: hidden; display: flex; flex-direction: column-reverse; --page: 12px; }
@@ -50,14 +48,13 @@
   .round:hover { background: #ffffff2b; }
 
   .hero { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; text-align: center; padding: 8px 12px; container-type: inline-size; text-shadow: 0 2px 24px #000a; }
-  /* The big screen opens sideways for a FOUR, SIX or OUT, so nothing under it moves. */
-  .screen { position: relative; flex: none; width: 48cqw; height: min(15.5cqw, 10vh); border: 3px solid #1d273d; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff40, 0 0 44px #7fa8ff59, 0 14px 30px #0009; transition: width 320ms cubic-bezier(0.2, 0.9, 0.3, 1.05); }
+  .screen { position: relative; flex: none; width: 48cqw; height: min(15.5cqw, 10vh); border: 3px solid #1d273d; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff40, 0 14px 30px #0009; }
+  .screen:not(.four, .six, .out) canvas { filter: brightness(0.75); }
   .screen canvas { width: 100%; height: 100%; }
   .screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, #ffffff26, transparent 40%), repeating-linear-gradient(0deg, #0003 0 1px, transparent 1px 3px); }
-  .hero .screen:is(.four, .six, .out) { width: 94cqw; }
-  .screen.four { box-shadow: 0 0 0 1px #3ddc7f, 0 0 60px #3ddc7f99; } .screen.six { box-shadow: 0 0 0 1px #ffc93c, 0 0 60px #ffc93c99; } .screen.out { box-shadow: 0 0 0 1px #ff5a4a, 0 0 60px #ff5a4a99; }
+  .screen.four { box-shadow: 0 0 0 1px #3ddc7f, 0 0 60px #3ddc7f99; } .screen.six { box-shadow: 0 0 0 1px #5fe07a, 0 0 60px #5fe07a99; } .screen.out { box-shadow: 0 0 0 1px #ff5a4a, 0 0 60px #ff5a4a99; }
   .score { display: grid; justify-items: center; gap: 4px; }
-  .total { min-height: 0.9em; font-size: min(29cqw, 21vh); font-weight: 600; letter-spacing: -0.05em; line-height: 0.9; }
+  .total { min-height: 0.9em; font-size: min(29cqw, 22vh); font-weight: 700; color: #fff; letter-spacing: -0.05em; line-height: 0.9; }
   .total i { font-style: normal; font-weight: 300; opacity: 0.6; margin: 0 0.03em; }
   .overs { font-size: 15px; color: #e6ecf8; }
   .need { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
@@ -164,14 +161,14 @@
 /* PCs, tablets on their side and phones on their side: the menu moves to the left. */
 @media (min-width: 64rem), (min-aspect-ratio: 1/1) and (min-width: 40rem) {
   @layer components {
+    .takeover { background-image: url(/art/wide.webp); } .takeover.out { background-image: url(/art/wide-out.webp); }
     .match { flex-direction: row; }
     .scenery { left: 88px; }
     .plate { object-position: 22% 100%; }
     .menu { grid-auto-flow: row; grid-auto-columns: auto; align-content: center; gap: 6px; width: 88px; padding: 8px; border-top: 0; border-right: 1px solid #ffffff1c; background: linear-gradient(180deg, #ffffff17, #ffffff08); }
-    .ball-path, .ball-shadow { --size: 21vh; right: 6vw; --ball-line: 74%; --to-stumps: -62vw; }
+    .ball-path, .ball-shadow { --size: 21vh; right: 6vw; --ball-line: 74%; }
     .hero .screen { width: min(26cqw, 46vh); height: min(7.6cqw, 11vh); }
-    .hero .screen:is(.four, .six, .out) { width: min(60cqw, 108vh); }
-    .total { font-size: min(18cqw, 25vh); }
+    .total { font-size: min(21cqw, 29vh); }
     .need { font-size: clamp(22px, 3.8vh, 38px); }
     .message { min-height: 84px; }
     .dock { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 12px 20px; }
@@ -188,7 +185,7 @@
     .topbar h1 { font-size: 18px; }
     .menu { width: 76px; gap: 2px; padding: 4px; } .menu a { min-height: 44px; padding: 3px; font-size: 12px; } .menu svg { width: 20px; height: 20px; }
     .scenery { left: 76px; }
-    .hero { padding: 2px 8px; } .hero .screen { height: 40px; width: 40cqw; } .hero .screen:is(.four, .six, .out) { width: 90cqw; }
+    .hero { padding: 2px 8px; } .hero .screen { height: 40px; width: 40cqw; }
     .total { font-size: min(24cqw, 25vh); } .need { font-size: 20px; } .overs, .rates { font-size: 13px; line-height: 1.3; }
     .score { gap: 1px; } .message { font-size: 14px; min-height: 84px; gap: 4px; }
     .dock { align-self: center; grid-template-columns: 1fr; margin: 0 12px 8px 0; padding: 10px 14px; gap: 8px; }

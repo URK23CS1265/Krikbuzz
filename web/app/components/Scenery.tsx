@@ -4,8 +4,8 @@ import type { Moment } from "@/lib/cricket";
 import { lessMotion } from "@/lib/retro";
 
 /**
- * The ground itself: original artwork, rendered in Blender (see /art).
- * The ball keeps turning while the score is live. It races away for FOUR, flies for SIX and hits the stumps for OUT.
+ * The ground itself: original artwork, rendered in Blender (see /art). It stays dark so the score is the brightest thing.
+ * The ball keeps turning while the score is live. A 4, a 6 or a wicket lights the edges; on the Live screen a Takeover covers it.
  */
 export function Scenery({ live, moment, quiet }: { live: boolean; moment: { kind: Moment; id: number } | null; quiet: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,11 +28,12 @@ export function Scenery({ live, moment, quiet }: { live: boolean; moment: { kind
   return (
     <div ref={ref} className={`scenery ${quiet ? "quiet" : ""} ${moment?.kind ?? ""}`} aria-hidden>
       {plate("", "plate")}
-      {plate("-out", "plate hit")}
+      {/* Loaded ahead, because the wicket Takeover shows it for only two seconds. */}
+      {plate("-out", "hidden")}
       <div className="team-light" />
       <div className="shade" />
       <div className="ball-shadow" />
-      <div className="ball-path" key={moment?.id ?? "rest"}><div className={`ball ${live ? "" : "still"}`} /></div>
+      <div className="ball-path"><div className={`ball ${live ? "" : "still"}`} /></div>
     </div>
   );
 }

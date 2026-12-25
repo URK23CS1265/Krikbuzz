@@ -36,13 +36,15 @@ const GLYPH: Record<string, string[]> = {
   I: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
   X: ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
   T: ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+  4: ["...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#."],
+  6: [".###.", "#....", "#....", "####.", "#...#", "#...#", ".###."],
   "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
 };
 
-/** One shade per glyph row, bright to deep: green is good, gold is best, red is out. */
+/** One shade per glyph row, bright to deep: runs are green, out is red. */
 const WORD: Record<Moment, [string, string[]]> = {
   four: ["FOUR!", ["#e6ffee", "#b8f7cb", "#86efac", "#4ade80", "#22c55e", "#16a34a", "#15803d"]],
-  six: ["SIX!", ["#fffbe0", "#fff0a3", "#ffe066", "#ffd21f", "#f2b705", "#dc9600", "#b87400"]],
+  six: ["SIX!", ["#f4ffe6", "#dcfcb0", "#bef264", "#8ee54a", "#4ade80", "#22c55e", "#16a34a"]],
   out: ["OUT!", ["#ffe3df", "#ffc0b8", "#ff9486", "#fb6a58", "#ef4434", "#d92d20", "#b3261e"]],
 };
 
@@ -75,6 +77,10 @@ function word(c: Ctx, W: number, H: number, kind: Moment, t: number) {
   const rest = Math.round(H * 0.42 - 3.5 * size);
   // Drops in, dips once, then stays still so it can be read.
   const y0 = t < 0.25 ? Math.round(mix(-8 * size, rest + size, t / 0.25)) : t < 0.35 ? rest + size : rest;
+  glyphs(c, text, shades, x0, y0, size);
+}
+
+function glyphs(c: Ctx, text: string, shades: string[], x0: number, y0: number, size: number) {
   for (const edge of [true, false]) {
     [...text].forEach((ch, n) =>
       GLYPH[ch].forEach((row, j) =>
@@ -156,6 +162,42 @@ export function drawRetro(c: Ctx, W: number, H: number, kind?: Moment, ms = 0, c
     });
   }
   if (t >= 0.7) word(c, W, H, kind, t - 0.7);
+}
+
+export const TAKEOVER_MS = 2100; // gone before the next ball, which comes every 2.5 seconds
+
+/** The whole screen for a 4, a 6 or a wicket: colour bursts out from the middle in blocks and one huge number or OUT lands on it. */
+export function drawTakeover(c: Ctx, W: number, H: number, kind: Moment, ms: number) {
+  const t = step(ms);
+  const cx = W / 2;
+  const cy = H * 0.4;
+  const out = kind === "out";
+  const [deep, bright] = out ? ["#a30f0fd9", "#c81e1ed9"] : kind === "six" ? ["#0f8a43d9", "#1fb35ad9"] : ["#0b7a3bd9", "#15964ad9"];
+  const reach = (t / 0.25) * Math.hypot(W, H) * 0.75;
+  for (let y = 0; y < H; y += 6) {
+    for (let x = 0; x < W; x += 6) {
+      const far = Math.hypot(x + 3 - cx, y + 3 - cy);
+      if (far > reach + ((x * 7 + y * 13) % 5) * 5) continue;
+      // Runs send slow waves out to the rope. A wicket stays still and heavy.
+      dot(c, x, y, Math.floor(far / 15 - (out ? 0 : t * 3)) % 2 ? deep : bright, 6, 6);
+    }
+  }
+
+  const bits = out ? ["#e2a24a", "#f4c67a", "#ffc0b8", "#5c0808"] : ["#ffffff", "#bef264", "#86efac", "#f2b705"];
+  const age = t - 0.2;
+  for (let i = 0; age > 0 && i < (kind === "six" ? 90 : 45); i++) {
+    const a = i * 2.4;
+    const speed = 12 + ((i * 53) % 89);
+    const size = 1 + (i % 3);
+    dot(c, cx + Math.cos(a) * speed * age, cy + Math.sin(a) * speed * age + 45 * age * age, bits[i % bits.length], size, size);
+  }
+
+  const text = out ? "OUT" : kind === "six" ? "6" : "4";
+  const size = Math.max(1, Math.min(Math.floor((W * 0.86) / (text.length * 6 - 1)), Math.floor((H * 0.6) / 7)));
+  const rest = Math.round(cy - 3.5 * size);
+  const y = t < 0.17 ? -8 * size : t < 0.25 ? rest + size : rest;
+  const shades = out ? ["#ffffff", "#ffffff", "#fff4f2", "#ffe3df", "#ffd3cd", "#ffc0b8", "#ffb0a6"] : ["#ffffff", "#ffffff", "#f6fff0", "#ecffe0", "#dcfcc8", "#cbf7b0", "#b9f09a"];
+  glyphs(c, text, shades, Math.round(cx - ((text.length * 6 - 1) * size) / 2), y, size);
 }
 
 /** Three stumps and bails; `broken` is seconds since the ball hit them. */
