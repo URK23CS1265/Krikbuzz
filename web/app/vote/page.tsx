@@ -3,7 +3,7 @@ import { VoteView } from "./VoteView";
 
 export default function Page() {
   return (
-    <main className="phone vote">
+    <main className="vote">
       <Suspense>
         <VoteView />
       </Suspense>

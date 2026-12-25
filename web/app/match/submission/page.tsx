@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+import { away, home } from "@/lib/match";
 import { MatchView } from "../../components/MatchView";
 import { SubmissionTabs } from "./SubmissionTabs";
 
 export default function Page() {
   return (
-    <main className="phone match with-tabs">
+    <main className="phone match with-tabs" style={{ "--home": home.colour, "--away": away.colour } as React.CSSProperties}>
       <Suspense>
         <MatchView />
       </Suspense>

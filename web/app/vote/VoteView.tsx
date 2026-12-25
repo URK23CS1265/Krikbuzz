@@ -24,15 +24,15 @@ export function VoteView() {
 
   return (
     <>
-      <h1>{closed ? "Fan support: final" : choosing ? "Who are you supporting today?" : "Fan support"}</h1>
+      <h1 className="ask">{closed ? "Fan support: final" : choosing ? "Who are you supporting today?" : "Fan support"}</h1>
 
       {closed ? (
         <p>Voting has closed. Thanks for taking part.</p>
       ) : choosing ? (
         // Equal size, no percentages: choose before seeing what others picked.
-        <div className="faceoff grid gap-3">
+        <div className="faceoff grid">
           {(["home", "away"] as const).map((side) => (
-            <button key={side} className="team-btn text-white" style={{ background: teams[side].colour }} aria-pressed={choice === side} onClick={() => vote(side)}>
+            <button key={side} className="team-btn poster" style={{ background: teams[side].colour }} aria-pressed={choice === side} onClick={() => vote(side)}>
               {teams[side].name}
             </button>
           ))}

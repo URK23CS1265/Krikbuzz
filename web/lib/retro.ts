@@ -92,13 +92,12 @@ function word(c: Ctx, W: number, H: number, kind: Moment, t: number) {
 /** Crowd, rope, turf and pitch. The crowd jumps while `cheer` seconds are running. */
 export function drawStadium(c: Ctx, W: number, H: number, cheer = 0) {
   const turf = H - 16;
-  const rows = W > 200 ? 5 : 3; // the wide PC ground has a taller stand
   dot(c, 0, 0, color.ink, W, turf);
   const crowd = ["#33477a", "#5b6ea3", "#8b96b3", "#2a3a66", "#476098"];
-  for (let row = 0; row < rows; row++) {
+  for (let row = 0; row < 3; row++) {
     for (let x = (row % 2) * 2; x < W; x += 4) {
       const jump = cheer && (Math.floor(cheer * 6) + x / 2) % 3 === 0 ? 2 : 0;
-      dot(c, x, turf - (rows - row) * 4 - jump, crowd[(x * 7 + row * 13) % crowd.length], 2, 3);
+      dot(c, x, turf - 12 + row * 4 - jump, crowd[(x * 7 + row * 13) % crowd.length], 2, 3);
     }
   }
   for (let x = 0; x < W; x += 16) {

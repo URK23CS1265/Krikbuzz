@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ballNumber, byOver, chase, eligibleBowlers, momentOf, numbered, oversText, runRate, share, summarize, type Ball } from "./cricket.ts";
+import { rope, ropeMarks } from "./rope.ts";
 import { balls, battingOrder, bowlerNames, lastSeenIndex, target, votes } from "./match.ts";
 
 test("sample chase: every screen's numbers", () => {
@@ -72,4 +73,20 @@ test("innings wall: overs, their totals and ball numbers", () => {
   assert.deepEqual([overs[16], overs[17]].map((o) => o.reduce((n, b) => n + b.runs, 0)), [6, 7]);
   assert.equal(overs[17].length, 7); // six legal balls and a wide
   assert.deepEqual(numbered(balls).slice(-3).map((x) => x.no), ["17.5", "17.5", "17.6"]);
+});
+
+test("rope: even spacing, outward direction, one mark per ball", () => {
+  const at = rope(434, 314);
+  const gaps = Array.from({ length: 40 }, (_, i) => {
+    const [a, b] = [at(i / 40), at((i + 1) / 40)];
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  });
+  assert.ok(Math.max(...gaps) - Math.min(...gaps) < 1);
+  assert.ok(Math.abs(at(0).y + 314) < 0.01 && at(0).ny < -0.99);
+  assert.ok(Math.abs(at(0.25).x - 434) < 0.5);
+  const marks = ropeMarks(balls);
+  assert.deepEqual(marks.filter((m) => m.ball).map((m) => m.ball!.seq), balls.map((b) => b.seq));
+  assert.equal(marks.length, balls.length + 12); // two overs left
+  assert.equal(marks.find((m) => !m.ball)!.over, 18);
+  assert.equal(ropeMarks([]).length, 120);
 });

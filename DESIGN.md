@@ -34,31 +34,40 @@ Good and bad are always from the batting side. Dots, wides and no-balls stay neu
 Type: Anek Tamil (Latin and Tamil). Narrow width for big scores, normal width elsewhere.
 Team colours appear only on team elements.
 
-## The one signature element
+## The idea: the rope is the innings
 
-The over strip: six slots, one per legal ball. Wides and no-balls sit narrow between them.
-The same strip is on the overlay, fan page and scorer. Every ball shows text (4, 6, W, WD, NB), not colour alone.
+The match page is the ground. The two team colours meet behind an oval, and the boundary rope carries the innings:
+one mark per ball, clockwise from the top, 20 overs to a lap (`web/lib/rope.ts`, `web/app/components/Oval.tsx`).
+The red ball sits where the next delivery will land and moves round as the match goes on.
+
+- Longer mark, more runs. A wicket is a full-length red mark, a wide or no-ball is thin.
+- Pointing at a mark names the ball. "Every ball" below is the same innings as a table, so nothing depends on colour or a mouse.
+- Runs left and balls left are two bars on one scale. If the runs bar is longer, the chase is behind.
+- The batters run on the pitch in the middle while the score is live.
+- Team names are set as poster lettering. Cards wear the colour of the team they describe.
+
+Where it came from: [the Pinterest study](docs/pinterest-study.md).
 
 ## Phone and PC
 
-From 1024px wide the screens change layout, not just width. The CSS is at the end of `web/app/globals.css`.
+The layout changes at 1024px. The CSS is in `web/app/globals.css`.
 
 | Screen | Phone | PC |
 |---|---|---|
-| Match | one column, batters run on top of the board | full-width night ground with the batters running across it, a wall of every ball by over, full batting and bowling cards |
-| Scorer | thumb keypad | three parts: board and tools, large keypad, ball-by-ball log. Optional keyboard scoring, off until switched on |
-| Voting | two stacked buttons | two equal halves side by side |
+| Match | round ground, batting team above, bowling team below | wide oval, a team on each side, score strip along the bottom |
+| Scorer | thumb keypad | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
+| Voting | two full-width halves, stacked | two full-height halves, side by side |
 
 ## The live signal
 
-Two pixel batters keep running between the wickets on top of the scoreboard while a throw races them.
+Two pixel batters keep running between the wickets on the pitch while a throw races them.
 They stop when the match is paused or over. Offline is only drawn as a sample state (`/match?status=offline`).
 When the server exists, its connection must decide whether they run, so movement never claims a live score that isn't.
 Each new ball slams its tile into the over strip, and a counter shows seconds since the last ball.
 
 ## FOUR, SIX and OUT
 
-An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds in the space beside the score, on the overlay and in the floating window.
+An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds across the ground, and the rope lights up in the same colour. It also plays on the overlay and in the floating window.
 The score stays visible throughout. People who ask their device for less motion get a still picture.
 
 ## Floating score
