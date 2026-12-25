@@ -95,7 +95,7 @@ function resultOf(balls: LiveBall[]) {
 
 type Message =
   | LiveBall
-  | { type: "live"; running: boolean; everyMs: number }
+  | { type: "live"; lastSeq: number; running: boolean; everyMs: number }
   | { type: "status"; running: boolean }
   | { type: "commentary"; ballSeq: number; text: string; by: "ai" }
   | ({ type: "over" } & OverDone)
@@ -119,6 +119,12 @@ function receive(m: Message) {
       everyMs = m.everyMs;
       const seen = remembered();
       const known = state.balls.at(-1) ?? seen;
+      if (state.balls.length && m.lastSeq < known!.seq) {
+        // The server's record was reset, so its numbers began again. Start over with it.
+        set({ balls: [], missed: undefined });
+        drop();
+        return connect();
+      }
       const count = known ? got.filter((b) => b.seq > known.seq).length + (known.run !== got[0]?.run && got.length && !state.balls.length ? got[0].seq - known.seq - 1 : 0) : 0;
       const balls = add(state.balls, got);
       set({ balls, link: "live", running: m.running, at: got.length ? Date.now() : state.at, missed: count >= 3 ? { from: known, count } : state.missed });

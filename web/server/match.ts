@@ -160,7 +160,7 @@ export class Match {
       for (const b of await this.since(since)) ballOnce(b);
       held.forEach(ballOnce);
       held = undefined;
-      push({ type: "live", lastSeq: last, everyMs: this.everyMs, running: this.running });
+      push({ type: "live", lastSeq: this.lastSeq, everyMs: this.everyMs, running: this.running });
     } catch {
       socket.close(1011, "replay failed");
     }

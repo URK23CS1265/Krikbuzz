@@ -138,6 +138,10 @@ test("numbers keep rising across a restart and across matches, and replay still 
   assert.deepEqual(fresh.balls(), [end]);
   a.socket.close();
   fresh.socket.close();
+  const ahead = watch(end + 500); // a page left open while the server's record was reset
+  await ahead.live();
+  assert.equal(ahead.all.find((m) => m.type === "live")!.lastSeq, end);
+  ahead.socket.close();
 });
 
 test("50 fans get the same balls, each within a second", async () => {
