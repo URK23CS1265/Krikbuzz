@@ -8,6 +8,7 @@ export const MAX_BALLS = 120; // 20 overs
 export const isLegal = (b: Ball) => b.extra !== "wd" && b.extra !== "nb";
 export const oversPlain = (legal: number) => {
   const [o, b] = [Math.floor(legal / 6), legal % 6];
+  if (!o && b) return `${b} ${b === 1 ? "ball" : "balls"} into 20 overs`;
   return b ? `${o} ${o === 1 ? "over" : "overs"} and ${b} ${b === 1 ? "ball" : "balls"} of 20 overs` : `${o} of 20 overs`;
 };
 export const oversText = (legal: number) => `${Math.floor(legal / 6)}.${legal % 6}`;

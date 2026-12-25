@@ -55,6 +55,28 @@ export function OverBalls({ balls, fresh }: { balls: Ball[]; fresh?: number }) {
   );
 }
 
+/** One bar per over: taller means more runs, a red dot is a batter out. The Overs screen has the same in words. */
+export function OverBars({ balls }: { balls: Ball[] }) {
+  const [at, setAt] = useState<number>();
+  const overs = byOver(balls).map((o) => ({ runs: o.reduce((n, b) => n + b.runs, 0), out: o.filter((b) => b.wicket).length }));
+  const top = Math.max(...overs.map((o) => o.runs), 6);
+  const o = at === undefined ? undefined : overs[at];
+  return (
+    <div className="over-bars">
+      <h2 className="num">{o ? `Over ${at! + 1}: ${count(o.runs, "run")}${o.out ? `, ${o.out} out` : ""}` : "Runs in each over"}</h2>
+      <div role="img" aria-label="Runs in each over. The Overs screen lists every over in words." onPointerLeave={() => setAt(undefined)}>
+        {Array.from({ length: 20 }, (_, i) => (
+          <span key={i} className={i === at ? "on" : ""} onPointerEnter={() => setAt(i)}>
+            {overs[i]?.out > 0 && <i />}
+            <b style={{ height: overs[i] ? `${Math.max((overs[i].runs / top) * 72, 4)}%` : undefined }} className={overs[i] ? "" : "ahead"} />
+          </span>
+        ))}
+      </div>
+      <p><span>Over 1</span><span><i />Batter out</span><span>20</span></p>
+    </div>
+  );
+}
+
 function Guide({ score }: { score?: [number, number] }) {
   return (
     <>

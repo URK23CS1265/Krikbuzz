@@ -17,7 +17,7 @@ function To({ href, children }: { href: string; children: string }) {
 
 export default function Home() {
   return (
-    <main className="phone home">
+    <main className="backdrop"><div className="phone home">
       <h1>Krikbuzz screens</h1>
       <p className="text-quiet">Design prototype. Teams, players, scores and votes are sample data. Balls you score stay in this browser and show on every open screen.</p>
       {screens.map(([name, href, states]) => (
@@ -30,6 +30,6 @@ export default function Home() {
           )}
         </section>
       ))}
-    </main>
+    </div></main>
   );
 }

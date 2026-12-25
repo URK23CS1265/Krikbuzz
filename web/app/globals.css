@@ -105,68 +105,80 @@
   .switch button { min-height: 44px; border-radius: 999px; color: #d8e0f0; }
   .switch [aria-pressed="true"] { background: linear-gradient(180deg, #ffffff, #d5deef); color: var(--ink); font-weight: 600; }
   .pager { display: flex; align-items: center; gap: 12px; padding-top: 12px; white-space: nowrap; }
-  .match::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(70% 42% at 0% 34%, color-mix(in srgb, var(--home) 72%, transparent), transparent 100%),
-      radial-gradient(70% 42% at 100% 34%, color-mix(in srgb, var(--away) 72%, transparent), transparent 100%),
-      linear-gradient(180deg, #131e36, var(--night) 82%);
-  }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; font-size: 14px; color: #d8e0f0; }
+  /* The picture fills the screen; everything else sits on top of it. */
+  .scenery { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--night); --mx: 0; --my: 0; }
+  .plate { position: absolute; inset: -14px; width: calc(100% + 28px); height: calc(100% + 28px); max-width: none; object-fit: cover; object-position: 50% 100%; transform: translate(calc(var(--mx) * -10px), calc(var(--my) * -6px)); transition: filter 400ms ease, scale 400ms ease; }
+  .hit { opacity: 0; }
+  .out .hit { animation: hit 2800ms linear both; }
+  @keyframes hit { 0%, 11.9% { opacity: 0; } 12%, 88% { opacity: 1; } 100% { opacity: 0; } }
+  /* Each team lights the ground from its own side, in whatever colours the match uses. */
+  .team-light { position: absolute; inset: 0; background: radial-gradient(52% 70% at 0% 42%, color-mix(in srgb, var(--home) 44%, transparent), transparent), radial-gradient(52% 70% at 100% 42%, color-mix(in srgb, var(--away) 44%, transparent), transparent); mix-blend-mode: screen; }
+  .shade { position: absolute; inset: 0; background: radial-gradient(46% 36% at 50% 36%, #050a1699, transparent), linear-gradient(180deg, #050a1680, transparent 22%, transparent 68%, #050a16cc); transition: box-shadow 500ms ease; }
+  .four .shade { box-shadow: inset 0 0 22vmin #2fd873b3; } .six .shade { box-shadow: inset 0 0 22vmin #ffc93cb3; } .out .shade { box-shadow: inset 0 0 22vmin #ff4030b3; }
+  .quiet .plate { filter: blur(14px) brightness(0.42); scale: 1.06; }
+  .quiet .ball-path, .quiet .ball-shadow { display: none; }
+
+  .ball-path, .ball-shadow { position: absolute; --size: 21vw; width: var(--size); right: 9vw; bottom: calc(100% - var(--ball-line, 70%)); }
+  .ball-path { aspect-ratio: 1; translate: calc(var(--mx) * -34px) calc(var(--my) * -18px); }
+  .ball-shadow { height: calc(var(--size) * 0.2); translate: calc(var(--mx) * -34px) 46%; background: radial-gradient(closest-side, #000000d9, transparent); }
+  .ball { width: 100%; height: 100%; background: url(/art/ball.webp) 0 0 / 600% 400%; animation: spin-x 600ms steps(6, jump-none) infinite, spin-y 2400ms steps(4, jump-none) infinite; }
+  .ball.still { animation: none; }
+  @keyframes spin-x { from { background-position-x: 0; } to { background-position-x: 100%; } }
+  @keyframes spin-y { from { background-position-y: 0; } to { background-position-y: 100%; } }
+  .four .ball, .six .ball, .out .ball { animation-duration: 220ms, 880ms; }
+  .four .ball-path { animation: race 2800ms cubic-bezier(0.35, 0.3, 0.6, 1) both; }
+  .six .ball-path { animation: fly 2800ms cubic-bezier(0.35, 0.3, 0.6, 1) both; }
+  .out .ball-path { animation: strike 2800ms linear both; }
+  .four .ball-shadow, .six .ball-shadow, .out .ball-shadow { opacity: 0; }
+  @keyframes race { 0% { transform: none; } 48% { transform: translate(-18vw, -22vh) scale(0.07); opacity: 1; } 52%, 86% { transform: translate(-18vw, -22vh) scale(0.07); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes fly { 0% { transform: none; } 58% { transform: translate(-26vw, -78vh) scale(0.05); opacity: 1; } 62%, 86% { transform: translate(-26vw, -78vh) scale(0.05); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes strike { 0% { transform: none; opacity: 1; } 12% { transform: translate(var(--to-stumps, -46vw), -12vh) scale(0.45); opacity: 1; } 13%, 86% { transform: translate(var(--to-stumps, -46vw), -12vh) scale(0.45); opacity: 0; } 87% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+  .topbar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; font-size: 14px; color: #d8e0f0; }
   .topbar b { color: #fff; font-weight: 600; }
   .topbar select { background: #ffffff1a; color: #fff; border: 1px solid #ffffff2e; border-radius: 999px; padding: 7px 12px; }
   .topbar option { color: var(--ink); background: #fff; }
 
-  .arena { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0 12px; }
-  .stage { grid-column: 1 / -1; position: relative; container-type: inline-size; width: min(100vw, (100dvh - 400px) * 1.258); margin: 0 auto; justify-self: center; }
-  .stadium svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .stand text { fill: #fff; fill-opacity: 0.62; }
-  .stand.ahead { opacity: 0.4; }
-  .stand.now polygon { stroke: #ffffff8c; stroke-width: 1.5; }
-  .stadium .near line { stroke: #fff; }
-  .stadium .grow { stroke-dasharray: 1 2; animation: grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-  @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  .next-ball { transition: transform 500ms cubic-bezier(0.3, 0.8, 0.3, 1); }
-  .rope-tip { position: absolute; transform: translate(-50%, -115%); background: #17213af2; border-radius: 12px; padding: 7px 14px; font-size: 14px; white-space: nowrap; pointer-events: none; z-index: 3; }
-
-  /* The LED screen hangs over the far stand. */
-  .screen { position: absolute; left: 50%; top: 1.6cqw; width: 44cqw; height: 15cqw; transform: translateX(-50%); border: 0.7cqw solid #1d273d; border-radius: 1.4cqw; overflow: hidden; box-shadow: 0 0 0 1px #ffffff2e, 0 0 9cqw #7fa8ff4d, 0 2cqw 4cqw #0009; transform-origin: 50% 0; transition: transform 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15); z-index: 1; }
-  /* It swings forward while a FOUR, SIX or OUT plays. The score below stays in view. */
-  .screen.four, .screen.six, .screen.out { transform: translateX(-50%) scale(1.62); }
+  .hero { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 12px 0; container-type: inline-size; text-shadow: 0 2px 24px #000a; }
+  .screen { position: relative; flex: none; width: 46cqw; height: 15.5cqw; border: 3px solid #1d273d; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px #ffffff40, 0 0 44px #7fa8ff59, 0 14px 30px #0009; transform-origin: 50% 0; transition: transform 380ms cubic-bezier(0.2, 0.9, 0.3, 1.15); z-index: 2; }
   .screen canvas { width: 100%; height: 100%; }
   .screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, #ffffff26, transparent 40%), repeating-linear-gradient(0deg, #0003 0 1px, transparent 1px 3px); }
-  .screen.four { box-shadow: 0 0 0 1px #3ddc7f, 0 0 12cqw #3ddc7f99; }
-  .screen.six { box-shadow: 0 0 0 1px #ffc93c, 0 0 12cqw #ffc93c99; }
-  .screen.out { box-shadow: 0 0 0 1px #ff5a4a, 0 0 12cqw #ff5a4a99; }
-
-  .score { position: absolute; inset: auto 0 1cqw; text-align: center; pointer-events: none; text-shadow: 0 0.6cqw 3cqw #000c; }
-  .total { font-size: 23cqw; font-weight: 600; letter-spacing: -0.045em; line-height: 0.86; }
+  /* The big screen comes forward while a FOUR, SIX or OUT plays. */
+  .hero .screen.four, .hero .screen.six, .hero .screen.out { transform: scale(1.42); }
+  .hero .screen ~ * { transition: translate 380ms cubic-bezier(0.2, 0.9, 0.3, 1.1); } /* and the score makes room for it */
+  .hero .screen:is(.four, .six, .out) ~ * { translate: 0 7cqw; }
+  .screen.four { box-shadow: 0 0 0 1px #3ddc7f, 0 0 60px #3ddc7f99; } .screen.six { box-shadow: 0 0 0 1px #ffc93c, 0 0 60px #ffc93c99; } .screen.out { box-shadow: 0 0 0 1px #ff5a4a, 0 0 60px #ff5a4a99; }
+  .total { font-size: 30cqw; font-weight: 600; letter-spacing: -0.05em; line-height: 0.9; }
+  .hero .total { margin-top: 4cqw; }
   .total i { font-style: normal; font-weight: 300; opacity: 0.6; margin: 0 0.03em; }
-  .overs { font-size: 4.2cqw; color: #dfe6f4; margin-top: 1.4cqw; }
+  .overs { font-size: 16px; color: #e6ecf8; margin-top: 4px; }
+  .chase { display: grid; justify-items: center; gap: 8px; margin-top: 10px; }
+  .need { font-size: 23px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
 
-  .chase { grid-column: 1 / -1; text-align: center; display: grid; justify-items: center; gap: 8px; padding: 2px 0 6px; }
-  .need { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
-
-  .team { padding: 12px 14px; position: relative; overflow: hidden; }
-  .team::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 0% 0%, var(--home), transparent 70%); opacity: 0.6; z-index: -1; }
-  .team.bowling::before { background: radial-gradient(120% 90% at 100% 0%, var(--away), transparent 70%); }
-  .team h2 { font-size: 20px; line-height: 1.1; }
-  .team dl { margin-top: 8px; display: grid; gap: 5px; }
-  .team dl > div { font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #dbe2f0; }
+  /* One strip along the bottom, like a broadcast. */
+  .dock { flex: none; margin: 0 10px 10px; padding: 12px 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 22px; background: linear-gradient(180deg, #1b2742d9, #0b1222eb); backdrop-filter: blur(16px); }
+  .dock h2 { font-size: 15px; line-height: 1.2; }
+  .this-over { grid-column: 1 / -1; grid-row: 1; }
+  .this-over h2 { display: none; }
+  .team { position: relative; }
+  .team h2::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; background: var(--home); box-shadow: inset 0 1px 0 #ffffff66; }
+  .team.bowling h2::before { background: var(--away); }
+  .team dl { margin-top: 5px; display: grid; gap: 2px; }
+  .team dl > div { font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #cdd6e8; }
   .team dd { font-weight: 600; text-align: right; white-space: nowrap; }
   .team .facing { color: #fff; }
-  .team .facing dt::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); margin-right: 8px; vertical-align: 0.12em; }
+  .team .facing dt::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--marigold); margin-right: 7px; vertical-align: 0.12em; }
   .team small { display: none; font-weight: 400; font-size: 13px; opacity: 0.8; }
 
-  .lower { grid-column: 1 / -1; padding: 12px 14px; display: grid; gap: 12px; }
-  .lower .race, .lower .rates { display: none; }
-  .race { display: grid; gap: 12px; }
-  .race p { display: grid; grid-template-columns: 6.6em 1fr; align-items: center; gap: 10px; color: #dbe2f0; }
-  .race b, .rates b { font-size: 21px; font-weight: 600; color: #fff; }
-  .race i { display: block; height: 10px; background: #ffffff1c; border-radius: 999px; }
-  .race i i { background: linear-gradient(90deg, #aebfe0, #fff); transition: width 500ms ease; }
-  .race p + p i i { background: linear-gradient(90deg, #d79a06, #ffd45e); }
-  .rates { display: flex; gap: 24px; color: #dbe2f0; }
+  .over-bars { display: none; }
+  .over-bars [role="img"] { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 56px; margin-top: 4px; }
+  .over-bars [role="img"] span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+  .over-bars b { width: 100%; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #ffffff, #9fb1d3); }
+  .over-bars b.ahead { height: 4px; background: #ffffff2b; border-radius: 2px; }
+  .over-bars .on b { background: var(--marigold); }
+  .over-bars i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4a; }
+  .over-bars p { display: flex; justify-content: space-between; font-size: 13px; color: var(--quiet); margin-top: 4px; }
+  .over-bars p span { display: flex; align-items: center; gap: 6px; }
 
   /* Over by over: one row reads like a sentence. */
   .guide { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 16px 0 10px; font-size: 15px; }
@@ -189,7 +201,12 @@
   .over-total span { display: none; color: var(--quiet); font-size: 14px; }
   .over-total b { font-size: 20px; font-weight: 600; }
 
-  /* Voting: two sides of the same dark room, each lit in its own colour. */
+  /* Pages without the live ground still sit in front of it. */
+  .backdrop { isolation: isolate; position: relative; }
+  .backdrop::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, #060b18b3, #060b18e0), url(/art/tall.webp) center / cover; }
+  @media (min-aspect-ratio: 1/1) { .backdrop::before { background: linear-gradient(180deg, #060b18b3, #060b18e0), url(/art/wide.webp) center / cover; } }
+
+  /* Voting: the same ground, lit in each team's colour. */
   .vote { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px 12px; }
   .ask { text-align: center; font-size: clamp(28px, 3.6vw, 56px); }
   .vote > .panel { width: min(100%, 960px); padding: clamp(20px, 2.6vw, 40px); font-size: clamp(17px, 1.7vw, 25px); text-align: center; }
@@ -198,7 +215,8 @@
   .team-btn {
     border-radius: 28px; border: 1px solid #ffffff2b; color: #fff; font-family: inherit; font-weight: 600; letter-spacing: -0.03em; line-height: 1;
     font-size: clamp(46px, 6vw, 104px); padding: 24px; cursor: pointer; transition: transform 200ms ease, filter 200ms ease;
-    background: radial-gradient(90% 75% at 50% 0%, #ffffff40, transparent 60%), radial-gradient(130% 110% at 50% 20%, var(--team), color-mix(in srgb, var(--team) 24%, #080d18) 85%);
+    background: linear-gradient(180deg, transparent, #060b18b3), linear-gradient(var(--team), var(--team)), url(/art/wide.webp) 100% 30% / auto 150%;
+    background-blend-mode: normal, hard-light, normal; text-shadow: 0 4px 34px #000b;
     box-shadow: inset 0 1px 0 #ffffff5c, 0 40px 90px -30px var(--team);
   }
   .team-btn:hover { filter: brightness(1.16); transform: translateY(-4px); }
@@ -214,10 +232,10 @@
   .key.small { font-size: 16px; }
 
   /* The scorer stays bright: it is used outdoors. Its scoreboard keeps the night look. */
-  .daylight { --text: var(--ink); --quiet: #4a5773; --line: #d5dbe6; --card: #ffffff; min-height: 100dvh; background: linear-gradient(180deg, #ffffff, #e4e9f2); color: var(--ink); }
+  .daylight { scrollbar-color: #b9c3d6 transparent; --text: var(--ink); --quiet: #4a5773; --line: #d5dbe6; --card: #ffffff; min-height: 100dvh; background: linear-gradient(180deg, #ffffff, #e4e9f2); color: var(--ink); }
   .daylight :focus-visible { outline-color: var(--ink); }
   .daylight .panel { background: #fff; border-color: var(--line); box-shadow: 0 20px 50px -30px #0d152680; }
-  .board { --text: #f4f7fd; --quiet: #a9b5cf; --line: #ffffff40; color: #fff; border-radius: 22px; padding: 18px; background: radial-gradient(110% 90% at 0% 0%, #0b6e99, transparent 65%), linear-gradient(180deg, #1a2745, #0a101f); box-shadow: inset 0 1px 0 #ffffff40, 0 26px 50px -24px #0d1526; }
+  .board { text-shadow: 0 1px 12px #0009; --text: #f4f7fd; --quiet: #a9b5cf; --line: #ffffff40; color: #fff; border-radius: 22px; padding: 18px; background: linear-gradient(100deg, #0a1020f2 30%, #0a102080), url(/art/wide.webp) 60% 62% / 190%; box-shadow: inset 0 1px 0 #ffffff40, 0 26px 50px -24px #0d1526; }
   .board .slot { --tile-text: #fff; }
   .bigscore { font-size: 72px; font-weight: 600; letter-spacing: -0.04em; line-height: 0.95; }
 }
@@ -226,6 +244,8 @@
 @media (min-width: 64rem) {
   @layer components {
     .match { flex-direction: row; }
+    .scenery { left: 104px; }
+    .plate { object-position: 22% 100%; }
     .menu { grid-auto-flow: row; grid-auto-columns: auto; align-content: center; gap: 8px; width: 104px; padding: 16px 12px; border-top: 0; border-right: 1px solid #ffffff1c; background: linear-gradient(180deg, #ffffff17, #ffffff08); }
     .menu a { padding: 13px 4px 9px; font-size: 14px; border-radius: 18px; }
     .menu svg { width: 28px; height: 28px; }
@@ -242,25 +262,23 @@
     .cards th { font-size: 13px; }
     .cards .panel { padding: 24px; }
 
-    .arena { position: relative; width: min(100%, (100dvh - 262px) * 2, 1680px); margin: 0 auto; padding: 0 32px; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: end; }
-    .stage { width: calc(100% + 64px); margin: 0 -32px; }
-    .screen { top: 0.9cqw; width: 23cqw; height: 7.2cqw; border-width: 0.35cqw; border-radius: 0.8cqw; }
-    .screen.four, .screen.six, .screen.out { transform: translateX(-50%) scale(2.1); }
-    .score { bottom: 0.6cqw; }
-    .total { font-size: 12.4cqw; }
-    .overs { font-size: 1.65cqw; margin-top: 0.6cqw; }
-    .team { grid-row: 2; padding: 20px 22px; margin-top: -120px; }
-    .batting { grid-column: 1; justify-self: start; width: min(100%, 330px); }
-    .bowling { grid-column: 3; justify-self: end; width: min(100%, 330px); }
-    .chase { grid-column: 2; grid-row: 2; padding: 6px 0 10px; }
-    .need { font-size: clamp(24px, 2.5vw, 38px); }
-    .chase .tone { font-size: 18px; }
-    .team h2 { font-size: 25px; }
-    .team dl > div { font-size: 18px; }
-    .team small { display: inline; }
-    .lower .race { display: grid; } .lower .rates { display: flex; }
-    .lower { grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(18px, 3vw, 48px); align-items: center; padding: 18px 26px; }
-    .rates { font-size: 17px; } .rates b { font-size: 27px; }
+    .hero { padding: 26px 32px 0; justify-content: flex-start; }
+    .screen { width: min(24cqw, 42vh); height: min(7.6cqw, 13.4vh); }
+    .hero .screen.four, .hero .screen.six, .hero .screen.out { transform: scale(1.8); }
+    .hero .screen:is(.four, .six, .out) ~ * { translate: 0 min(6.4cqw, 11.2vh); }
+    .total { font-size: min(19cqw, 33vh); }
+    .hero .total { margin-top: 1.5vh; }
+    .overs { font-size: clamp(17px, 2.5vh, 24px); }
+    .chase { grid-auto-flow: column; align-items: center; gap: 18px; margin-top: 1.6vh; }
+    .need { font-size: clamp(24px, 4vh, 40px); }
+    .chase .tone { font-size: clamp(16px, 2.2vh, 21px); }
+    .dock { margin: 0 28px 24px; padding: 18px 26px; grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1.5fr) minmax(0, 1.15fr); gap: 34px; align-items: center; }
+    .dock h2 { font-size: 17px; }
+    .this-over { grid-column: 2; grid-row: 1; } .this-over h2 { display: block; margin-bottom: 9px; }
+    .over-bars { display: block; }
+    .team dl { margin-top: 8px; gap: 4px; }
+    .team dl > div { font-size: 17px; }
+    .ball-path, .ball-shadow { --size: 21vh; right: 8vw; --ball-line: 74%; --to-stumps: -62vw; }
     .panel { padding: 24px; }
     .faceoff { grid-template: 1fr / 1fr 1fr; }
     .vote { padding: 40px; }
@@ -289,16 +307,18 @@
   }
 }
 
-/* Tall phones have room for the race as well. */
-@media (max-width: 63.99rem) and (min-height: 800px) {
-  @layer components {
-    .stage { width: min(100vw, (100dvh - 500px) * 1.258); }
-    .lower .race { display: grid; }
-  }
+/* On wide PCs the players' balls faced fit too. */
+@media (min-width: 88rem) {
+  @layer components { .team small { display: inline; } }
+}
+/* Laptops: drop the over bars before anything gets cramped. */
+@media (min-width: 64rem) and (max-width: 76rem) {
+  @layer components { .dock { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .over-bars { display: none; } .topbar > p { max-width: 230px; } }
 }
 /* Small phones: tighter spacing so the scorer and home page fit too. */
 @media (max-width: 63.99rem) and (max-height: 700px) {
   @layer components {
+    .ball-path, .ball-shadow { --ball-line: 63%; --size: 19vw; }
     .phone { gap: 9px; padding-block: 8px; }
     .home .panel { padding: 10px 12px; }
     .daylight .bigscore { font-size: 60px; }
@@ -310,7 +330,7 @@
   @layer components {
     .match { height: auto; min-height: 100dvh; overflow: visible; }
     .menu { position: sticky; bottom: 0; top: auto; z-index: 3; }
-    .stage { width: min(100%, 420px); }
+    .hero { padding-bottom: 20px; }
   }
 }
 

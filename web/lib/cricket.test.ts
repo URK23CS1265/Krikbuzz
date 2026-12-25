@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ballNumber, byOver, chase, eligibleBowlers, momentOf, numbered, oversPlain, oversText, runRate, share, summarize, type Ball } from "./cricket.ts";
-import { rope, ropeMarks } from "./rope.ts";
 import { balls, battingOrder, bowlerNames, lastSeenIndex, target, votes } from "./match.ts";
 
 test("sample chase: every screen's numbers", () => {
@@ -26,6 +25,7 @@ test("last wicket is the latest one, not the last in batting order", () => {
 test("overs, rates and vote share", () => {
   assert.equal(oversText(118), "19.4");
   assert.equal(oversPlain(108), "18 of 20 overs");
+  assert.equal(oversPlain(2), "2 balls into 20 overs");
   assert.equal(oversPlain(7), "1 over and 1 ball of 20 overs");
   assert.equal(ballNumber(102), "16.6");
   assert.equal(ballNumber(103), "17.1");
@@ -75,21 +75,4 @@ test("innings wall: overs, their totals and ball numbers", () => {
   assert.deepEqual([overs[16], overs[17]].map((o) => o.reduce((n, b) => n + b.runs, 0)), [6, 7]);
   assert.equal(overs[17].length, 7); // six legal balls and a wide
   assert.deepEqual(numbered(balls).slice(-3).map((x) => x.no), ["17.5", "17.5", "17.6"]);
-});
-
-test("rope: even spacing, outward direction, one mark per ball", () => {
-  const at = rope(520, 200);
-  const gaps = Array.from({ length: 40 }, (_, i) => {
-    const [a, b] = [at(i / 40), at((i + 1) / 40)];
-    return Math.hypot(b.x - a.x, b.y - a.y);
-  });
-  assert.ok(Math.max(...gaps) - Math.min(...gaps) < 1);
-  // the middle of the innings is straight ahead, the two ends mirror each other
-  assert.ok(Math.abs(at(0.5).y + 200) < 0.01 && at(0.5).ny < -0.99);
-  assert.ok(at(0).x < 0 && Math.abs(at(0).x + at(1).x) < 0.01 && Math.abs(at(0).y - at(1).y) < 0.01);
-  const marks = ropeMarks(balls);
-  assert.deepEqual(marks.filter((m) => m.ball).map((m) => m.ball!.seq), balls.map((b) => b.seq));
-  assert.equal(marks.length, balls.length + 12); // two overs left
-  assert.equal(marks.find((m) => !m.ball)!.over, 18);
-  assert.equal(ropeMarks([]).length, 120);
 });

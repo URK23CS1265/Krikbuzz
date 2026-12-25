@@ -35,16 +35,17 @@ Type: Anek Tamil (Latin and Tamil), weight 600 for scores and headings, 400 for 
 
 Surfaces: glass panels lit from above, with a bright top edge and a deep soft shadow. Only fours, sixes, wickets and the next ball glow.
 
-## The idea: the innings is the stadium
+## The idea: you are standing at the wicket
 
-The match page is a floodlit ground at night (`web/app/components/Stadium.tsx`, `web/lib/rope.ts`).
+The match is played in front of a photo-real night ground, seen from behind the stumps (`web/app/components/Scenery.tsx`).
 
-- Each over is a section of the stands, left to right. Each ball is a bar of light in it: longer means more runs, a wicket is full length.
-- The red ball marks where the next delivery goes. The over being bowled is outlined.
-- The two team colours are the light coming from each side.
-- The pixel game plays on the stadium's LED screen, which swings forward for FOUR, SIX and OUT.
-- Pointing at a bar names the ball. "Over by over" below tells the same innings in plain words, newest first, so nothing depends on colour, a mouse or knowing cricket terms.
-- Runs left and balls left are two bars on one scale. If the runs bar is longer, the chase is behind.
+- The artwork is original. It is modelled and rendered from code in `art/`, so there are no real grounds, teams, players or sponsors in it.
+  `art/build.sh` makes every picture again (about 10 minutes on a GTX 1650). The site loads under 500 KB of pictures.
+- The leather ball keeps turning while the score is live. It races away for FOUR and flies for SIX.
+- For OUT it hits the stumps: they break and light up red.
+- Each team lights the ground from its own side in its own colour, so any two teams work without new pictures.
+- The pixel game plays on the big screen above the score, which comes forward for FOUR, SIX and OUT. The score moves down to make room.
+- One strip along the bottom holds the batters, this over, runs in each over and the bowler, like a broadcast.
 
 The scorer stays bright because it is used outdoors in sunlight.
 
@@ -56,9 +57,9 @@ The layout changes at 1024px. The CSS is in `web/app/globals.css`.
 
 | Screen | Phone | PC |
 |---|---|---|
-| Match | stadium, chase, team cards, this over; menu under the thumb | stadium with a team card on each side and the score strip below; menu on the left |
+| Match | score in the sky, stumps and ball below it, strip and menu under the thumb | the same scene full width, strip with runs in each over, menu on the left |
 | Scorer | thumb keypad, other tools behind More | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
-| Voting | two lit panels, stacked | two lit panels, side by side |
+| Voting | the ground in each team's colour, stacked | the same, side by side |
 
 ## One screen at a time
 
@@ -72,14 +73,14 @@ Players, Missed, Pop out and Vote (Play on the submission page). The score, chas
 
 ## The live signal
 
-Two pixel batters keep running between the wickets on the LED screen while a throw races them.
-They stop when the match is paused or over. Offline is only drawn as a sample state (`/match?status=offline`).
+The ball keeps turning, and two pixel batters keep running between the wickets on the big screen.
+Both stop when the match is paused or over. Offline is only drawn as a sample state (`/match?status=offline`).
 When the server exists, its connection must decide whether they run, so movement never claims a live score that isn't.
 Each new ball slams its tile into the over strip, and a counter shows seconds since the last ball.
 
 ## FOUR, SIX and OUT
 
-An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds on the LED screen, and the boundary lights up in the same colour. It also plays on the overlay and in the floating window.
+An original pixel scene (`web/lib/retro.ts`) plays for 2.8 seconds on the big screen while the ball and stumps react in the real scene. It also plays on the overlay and in the floating window.
 The score stays visible throughout. People who ask their device for less motion get a still picture.
 
 ## Floating score

@@ -3,7 +3,7 @@ import { VoteView } from "./VoteView";
 
 export default function Page() {
   return (
-    <main className="vote">
+    <main className="vote backdrop">
       <Suspense>
         <VoteView />
       </Suspense>

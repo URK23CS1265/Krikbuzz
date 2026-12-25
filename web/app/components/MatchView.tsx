@@ -1,13 +1,13 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { byOver, chase, MAX_BALLS, oversPlain, runRate, summarize } from "@/lib/cricket";
+import { byOver, chase, oversPlain, summarize } from "@/lib/cricket";
 import { useFresh, useLive, useMoment } from "@/lib/live";
 import { away, home, lastSeenIndex, target } from "@/lib/match";
-import { BattingCard, BowlingCard, OverBalls, OverList } from "./cricket";
+import { BattingCard, BowlingCard, OverBalls, OverBars, OverList } from "./cricket";
 import { BallAge, BigScreen, FloatPanel } from "./Game";
 import { Menu, useView, type Item } from "./Menu";
-import { Stadium } from "./Stadium";
+import { Scenery } from "./Scenery";
 
 // Shown with ?status= to design each state; ages here are sample values.
 const STATUS: Record<string, [string, string]> = {
@@ -26,16 +26,6 @@ const CHASE = {
   ta: (r: number, b: number) => `${b} பந்துகளில் ${r} ரன்கள் தேவை`,
   tg: (r: number, b: number) => `${b} ball-la ${r} runs venum`,
 };
-
-/** Both bars use the same scale, share of the innings still to go: a longer runs bar means the chase is behind. */
-function Left({ label, left, all }: { label: string; left: number; all: number }) {
-  return (
-    <p>
-      <span className="num"><b>{left}</b> {label.toLowerCase()}</span>
-      <i aria-hidden><i style={{ width: `${(left / all) * 100}%` }} /></i>
-    </p>
-  );
-}
 
 /** One screen at a time. The live score stays on every screen; the menu changes what is under it. */
 export function MatchView({ extra, children }: { extra: Item; children?: React.ReactNode }) {
@@ -62,6 +52,7 @@ export function MatchView({ extra, children }: { extra: Item; children?: React.R
 
   return (
     <>
+      <Scenery live={!state} moment={moment} quiet={view !== "live"} />
       <Menu items={[
         { id: "live", label: "Live" },
         { id: "overs", label: "Overs" },
@@ -90,20 +81,15 @@ export function MatchView({ extra, children }: { extra: Item; children?: React.R
             </label>
           </header>
 
-          <section className="arena" aria-label="Score">
-            <div className="stage">
-              <Stadium balls={balls} fresh={fresh.seq} moment={moment?.kind} className="lg:hidden" />
-              <Stadium balls={balls} fresh={fresh.seq} moment={moment?.kind} wide className="hidden lg:block" />
-              {screen}
-              <div className="score">
-                {total}
-                <p className="num overs">{oversPlain(now.legal)}</p>
-              </div>
-            </div>
-
+          <section className="hero" aria-label="Score">
+            {screen}
+            {total}
+            <p className="num overs">{oversPlain(now.legal)}</p>
             <div className="chase">{need}{tone}</div>
+          </section>
 
-            <div className="team batting glass">
+          <section className="dock glass" aria-label="This over and players">
+            <div className="team batting">
               <h2>{home.name}</h2>
               <dl>
                 {[now.striker, now.nonStriker].map((b, i) => (
@@ -114,24 +100,17 @@ export function MatchView({ extra, children }: { extra: Item; children?: React.R
                 ))}
               </dl>
             </div>
-            <div className="team bowling glass">
+            <div className="this-over">
+              <h2>This over</h2>
+              <OverBalls balls={now.thisOver} fresh={fresh.seq} />
+            </div>
+            <OverBars balls={balls} />
+            <div className="team bowling">
               <h2>{away.name}</h2>
               <dl>
                 {now.bowler && <div className="facing"><dt>{now.bowler.name}</dt><dd className="num">{now.bowler.wickets} out <small>for {s(now.bowler.runs, "run")}</small></dd></div>}
                 <div><dt>Total</dt><dd className="num">{s(target - 1, "run")}</dd></div>
               </dl>
-            </div>
-
-            <div className="lower glass">
-              <OverBalls balls={now.thisOver} fresh={fresh.seq} />
-              <div className="race">
-                <Left label="Runs left" left={now.need!} all={target} />
-                <Left label="Balls left" left={now.ballsLeft} all={MAX_BALLS} />
-              </div>
-              <p className="num rates">
-                <span>Scoring <b>{runRate(now.runs, now.legal).toFixed(1)}</b> an over</span>
-                {!over && <span>Needs <b>{runRate(now.need!, now.ballsLeft).toFixed(1)}</b> an over</span>}
-              </p>
             </div>
           </section>
         </div>
