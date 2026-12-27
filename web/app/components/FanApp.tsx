@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
-import { isLegal, oversText, runRate } from "@/lib/cricket";
+import { oversText, runRate } from "@/lib/cricket";
 import { caughtUp, react, read, useLive, useMoment, type Emoji, type State, type View } from "@/lib/live";
 import { usePrefs } from "@/lib/prefs";
 import { MATCH_LINE, TOSS } from "@/lib/sample";
@@ -166,8 +166,7 @@ export function FanApp() {
   const w = useWords();
   const prefs = usePrefs();
   const me = useSession()?.user;
-  const { view: asked_view } = useView();
-  const view = asked_view === "live" && typeof location !== "undefined" && !location.search.includes("view=") ? "today" : asked_view;
+  const view = useView();
   const tab = TAB[view] ?? "today";
   const m = useLive();
   const moment = useMoment();
@@ -281,4 +280,3 @@ export function FanApp() {
     </div>
   );
 }
-export const legalBalls = (balls: Parameters<typeof isLegal>[0][]) => balls.filter(isLegal).length;

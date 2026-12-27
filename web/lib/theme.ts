@@ -2,8 +2,8 @@
 export const color = {
   ink: "#0d1526", // dark surfaces, and text on light ones
   night: "#080d18", // behind everything
-  text: "#f4f7fd",
-  quiet: "#a9b5cf",
+  text: "#131c38",
+  quiet: "#586079",
   page: "#eef1f6",
   paper: "#fffdf8", // cards and pop-ups in the light design // light tiles, and the scorer's daylight page
   // Good to bad, always from the batting side. Used as solid labels with words on them.

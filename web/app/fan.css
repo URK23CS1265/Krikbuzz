@@ -306,3 +306,16 @@
   .app main:has(.missed) .today-side > .wide { display: none; }
   @media not (min-width: 40rem) { .app main:has(.missed) .today-side > .screen { display: none; } }
 }
+
+@layer utilities {
+  .app.centred { flex-direction: column; gap: 10px; padding: 12px; }
+  .app.centred .vote-screen { flex: 0 1 auto; width: min(100%, 720px); }
+  .app.centred .vote-screen .predict, .app.centred .switch.phone-only { display: none; }
+  .app.centred .vote-screen > div { display: flex; }
+  .app.centred .vote-screen { grid-template-columns: minmax(0, 1fr); }
+  .app.centred .vote-screen > div:has(.predict), .app.centred .vote-screen > .predict { display: none; }
+  /* Pop-ups sit outside .app, so their tabs need their own style. */
+  .switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 3px; border-radius: 999px; background: #ece5d5; }
+  .switch button { min-height: 44px; border-radius: 999px; }
+  .switch [aria-pressed="true"] { background: #0f1f4b; color: #fff; font-weight: 600; }
+}

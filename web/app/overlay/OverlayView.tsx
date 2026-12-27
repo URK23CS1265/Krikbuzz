@@ -35,6 +35,7 @@ export function OverlayView() {
         html, body { background: transparent !important; overflow: hidden; }
         .ov { position: fixed; inset: 0; color: #fff; font-size: ${u(30)}; line-height: 1.25; }
         .ov .box { background: linear-gradient(180deg, #1b2740f2, #0a101df5); border: 1px solid #ffffff2e; box-shadow: 0 ${u(18)} ${u(50)} #00000073, inset 0 1px 0 #ffffff3d; position: absolute; }
+        .ov { --text: #f4f7fd; --quiet: #a9b5cf; color: #f4f7fd; }
         .ov .slot { width: ${u(56)}; height: ${u(56)}; font-size: ${u(28)}; border-radius: ${u(8)}; }
         .ov .slot.extra { width: ${u(46)}; font-size: ${u(22)}; }
         .ov .slot.empty { border-color: #8b96b3; }

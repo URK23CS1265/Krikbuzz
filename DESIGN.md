@@ -5,26 +5,15 @@ How to run and test it: [README](README.md). `/screens` lists every screen.
 
 Where it came from: [the Pinterest study](docs/pinterest-study.md).
 
-## Phone and PC
+## Look
 
-The layout changes at 1024px. Phones and tablets on their side use the PC arrangement, smaller. The CSS is in `web/app/match.css` (match) and `web/app/globals.css` (the rest).
+White and cream, navy for the score, teal for what is selected, a warm red for the one main button, a darker red for wickets.
+A four, six or wicket still takes the whole screen. The CSS is in `web/app/fan.css` (app) and `web/app/globals.css` (the rest).
 
-| Screen | Phone | PC |
-|---|---|---|
-| Match | score in the sky, stumps and ball below it, strip and menu under the thumb | the same scene full width, strip with runs in each over, menu on the left |
-| Scorer | thumb keypad, other tools behind More | board and tools, large keypad, ball-by-ball log, optional keyboard scoring |
-| Voting | the ground in each team's colour, stacked | the same, side by side |
+## Phone, tablet and PC
 
-## One screen at a time
-
-The match page is an app, not a scrolling page. A menu (bottom bar on phones, left rail on a PC) switches between
-Live, Scorecard, Predict, Chat and Ask. The score, chase and running batters stay on every screen.
-
-- The view is in the address (`?view=scorecard`), so the back button and shared links work.
-- Lists measure how many rows fit and turn pages (`web/app/components/Pages.tsx`).
-- The middle of the Live screen says one thing at a time: what you missed, how the last over went, or the latest ball.
-- Language, team, animations and sign-in are in Settings. Floating the score is a button beside it.
-- Words are plain: "Need 6 runs from 7 balls", "Needs 5.1 an over". Short codes stay on the scorer and the overlay.
+The menu is a bottom bar on phones, a side rail from 640px and a top bar from 1152px. The page never scrolls; long lists
+turn pages (`web/app/components/Pages.tsx`). The view is in the address (`?view=live`), so back and shared links work.
 
 ## The live signal
 
