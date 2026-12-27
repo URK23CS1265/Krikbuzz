@@ -3,13 +3,13 @@
 import { useSyncExternalStore } from "react";
 import { ballLabel, isLegal, oversText, runRate, type Moment } from "./cricket.ts";
 import { every, getLive, MOMENT_MS, onNewBall, read } from "./live.ts";
-import { drawGround, drawRetro, lessMotion, STILL_MS } from "./retro.ts";
+import { drawGround, drawRetro, lessMotion, STILL_MS } from "./scene.ts";
 import { color } from "./theme.ts";
 
 const W = 640;
 const H = 360;
-const ART = { w: 160, h: 50 }; // drawn small, shown four times larger
-const FRAME_MS = 83;
+const ART = { w: 160, h: 50 }; // the scene's own units, drawn four times larger
+const FRAME_MS = 42;
 
 type AppleVideo = HTMLVideoElement & {
   webkitSupportsPresentationMode?: (mode: string) => boolean;
@@ -27,12 +27,10 @@ const setState = (next: FloatState) => {
 };
 
 const TONE = { good: color.good, warn: color.marigold, bad: color.wicket };
-const TILE = { four: color.good, six: color.marigold, out: color.wicket };
+const TILE = { four: color.good, six: color.good, out: color.wicket };
 
 function painter(canvas: HTMLCanvasElement) {
   const c = canvas.getContext("2d")!;
-  const small = Object.assign(document.createElement("canvas"), { width: ART.w, height: ART.h });
-  const art = small.getContext("2d")!;
   const family = getComputedStyle(document.body).fontFamily;
   let moment: { kind: Moment; start: number } | undefined;
   let clock = 0;
@@ -47,15 +45,19 @@ function painter(canvas: HTMLCanvasElement) {
     const stopped = m.link !== "live" ? "Reconnecting" : m.running ? undefined : "Match paused";
     if (moment && performance.now() - moment.start > MOMENT_MS) moment = undefined;
 
+    c.save();
+    c.scale(W / ART.w, W / ART.w);
+    c.beginPath();
+    c.rect(0, 0, ART.w, ART.h);
+    c.clip();
     if (moment) {
-      drawRetro(art, ART.w, ART.h, moment.kind, lessMotion() ? STILL_MS : performance.now() - moment.start);
+      drawRetro(c, ART.w, ART.h, moment.kind, lessMotion() ? STILL_MS : performance.now() - moment.start);
     } else {
       const running = !stopped && !over && !lessMotion();
       if (running) clock += FRAME_MS;
-      drawGround(art, ART.w, ART.h, clock, running ? "run" : "rest");
+      drawGround(c, ART.w, ART.h, clock, running ? "run" : "rest");
     }
-    c.imageSmoothingEnabled = false;
-    c.drawImage(small, 0, 0, W, 200);
+    c.restore();
 
     // The score strip is always visible, whatever plays above it.
     c.fillStyle = color.ink;
