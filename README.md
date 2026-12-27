@@ -8,6 +8,31 @@ In browsers with speech recognition, the microphone in Ask fills an editable dra
 
 The match is simulated with made-up teams and players, and starts again when it ends.
 
+## Reviewer guide
+
+[Architecture diagram, data model and trade-offs](ARCHITECTURE.md) · [Environment template](web/.env.example)
+
+**Test logins.** Viewing the score and asking questions are open to guests. To try chat and predictions, select **Sign in → Create account** and register a fresh fan with a unique email and a password of at least eight characters. Use the same credentials to log back in. There is no shared production password. For local admin testing, set your own `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting the server. Automated tests create their own isolated accounts.
+
+### Feature status
+
+| Feature | Status |
+| --- | --- |
+| Fan signup, login and server-side roles | Implemented. Admin setup requires environment variables. |
+| Live scoring, WebSocket delivery and replay | Verified with 50 clients on Vercel. Zero-traffic simulation requires a persistent process. |
+| Predictions, leaderboard and moderated chat | Implemented with PostgreSQL persistence. |
+| Commentary and Ask | Meta enabled with fallback templates and keyword lookups. AI coverage varies with provider responses and limits. |
+| Voice input | Browser dependent. Tested with simulated dictation. |
+| Redis fan-out, AI innings summary, offline PWA and server push | Not implemented. |
+
+### AI usage log
+
+| Use | Contribution | Verification |
+| --- | --- | --- |
+| Development with OpenAI Codex | Assisted with the match-centre redesign, voice input, provider integration, shared worker logic, testing, deployment and documentation. | Type checking, production builds, browser checks and 27 automated tests. |
+| Runtime Meta Muse Ember | Drafts commentary, selects match lookups and classifies chat. | Tested real provider responses, stored AI commentary, a live score question and blocked chat. |
+| Optional Claude integration | Alternative provider selected through server configuration. | The public deployment uses Meta. |
+
 ## Run it
 
 You need Node 24 or newer. Nothing else: without a database address it uses an embedded PostgreSQL in `web/.data`.
@@ -77,8 +102,8 @@ Also: `GET /api/me`, `POST /api/auth/logout`, and `GET` for one match, your pred
 
 - **Replay.** Disconnect a browser, wait for several balls, then reconnect. In `web/server/match.ts`, `join` registers the socket first, buffers incoming balls during the database read and sends both lists in order. It skips any sequence already sent. Replay is limited to retained matches.
 - **Grounding.** Ask for the top scorer, then ask about a future winner. The server uses stored balls to compute the answer. Commentary starts with a template and only changes when an AI line passes the checks in `web/server/ai.ts`. These checks reject known mismatches but cannot prove every generated statement correct.
-- **AI readiness.** Check the startup log for Meta or Claude and watch for the AI label on commentary. By default the server budgets 500 commentary requests per UTC day per process while viewers are connected and two concurrent requests. At 2.5 seconds per ball, a full day could require 34,560 requests. Review provider capacity and cost before changing `AI_COMMENTARY_PER_DAY`. Without credentials the demo uses templates, rule-based questions and local moderation.
-- **100,000 fans.** Start by measuring outbound bandwidth, socket backpressure, event loop delay and replay load during reconnects. The single process handles every socket. To scale, elect one simulator, publish committed deliveries to multiple WebSocket workers, share rate limits and keep ordered database replay for gaps. Repeat the 50-client test against the deployed URL to include network latency.
+- **AI readiness.** Check the startup log for Meta or Claude and watch for the AI label on commentary. By default the server budgets 500 commentary requests per UTC day per process and two concurrent requests. At 2.5 seconds per ball, a full day could require 34,560 requests. Review provider capacity and cost before changing `AI_COMMENTARY_PER_DAY`. Without credentials the demo uses templates, rule-based questions and local moderation.
+- **100,000 fans.** Start by measuring outbound bandwidth, socket backpressure, event loop delay and replay load during reconnects. On the standalone Node server, a single process handles every socket. To scale, elect one simulator, publish committed deliveries to multiple WebSocket workers, share rate limits and keep ordered database replay for gaps. Repeat the 50-client test against the deployed URL to include network latency.
 
 ## Vercel deployment
 
@@ -109,7 +134,7 @@ It needs a host that keeps a Node process running and allows WebSockets, plus Po
 - The Scorer, Creator dashboard and most of the Overlay are prototypes and are not connected to this server. Votes on the overlay and the /vote page are real.
 - The schedule, points table and creator profiles are sample data. Creator rooms have no video.
 - Match alerts work only while the app is open in the background; there is no push server.
-- Reaction counts restart when the server restarts.
+- Standalone reaction counts restart with the server. The Vercel deployment shares them in PostgreSQL.
 - The newer screens are in English only.
 - The Tamil and Tanglish text needs a check by a Tamil speaker.
 
