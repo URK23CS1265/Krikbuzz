@@ -19,10 +19,10 @@ function Support() {
 
 export function OverlayView() {
   const q = useSearchParams();
-  const preview = q.get("play");
+  const preview = q?.get("play");
   const moment = useMoment(preview === "four" || preview === "six" || preview === "out" ? (preview satisfies Moment) : undefined);
-  const support = q.get("support") === "shown";
-  const channel = q.get("channel") || "Your channel";
+  const support = q?.get("support") === "shown";
+  const channel = q?.get("channel") || "Your channel";
   const m = useLive();
   const fresh = useFresh();
   const s = summarize(m.balls, m.order, target);

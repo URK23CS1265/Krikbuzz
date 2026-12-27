@@ -18,6 +18,7 @@ export type Options = {
   everyMs?: number;
   /** Bowl from the start, as the brief asks. Tests bowl by hand. */
   autoStart?: boolean;
+  shared?: boolean;
   random?: () => number;
   admin?: { email: string; password: string };
   /** Next.js. It attaches its own live-reload connection to this server when the first page is requested. */
@@ -68,6 +69,7 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
   if (o.admin) await seedAdmin(db, o.admin.email, o.admin.password);
   const demo = new Match("demo", db, ai, o.everyMs ?? 2500, o.random);
   await demo.load();
+  if (o.shared) demo.enableSync();
   const matches = new Map([[demo.id, demo]]);
   if (o.autoStart ?? true) demo.start();
 
@@ -162,7 +164,8 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     if (user.role !== "admin") throw new Fail(403, "Only a match admin can do this.");
     const m = matchOf(req);
     const { action } = read(z.object({ action: z.enum(["start", "stop"]).default("start") }), req.body ?? {});
-    if (action === "start") m.start(); // safe to repeat: a running match keeps its one simulator
+    if (o.shared) await m.setRunning(action === "start");
+    else if (action === "start") m.start(); // safe to repeat: a running match keeps its one simulator
     else await m.stop();
     res.json({ status: m.running ? "running" : "stopped", match: m.overview() });
   });

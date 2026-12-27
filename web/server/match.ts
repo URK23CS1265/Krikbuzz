@@ -56,6 +56,64 @@ export class Match {
     this.balls = rows.map(toBall);
   }
 
+  // Vercel can send HTTP and sockets to different workers. Only one poll per
+  // worker runs at a time. The row lock in bowlOne arbitrates competing ticks.
+  private syncing?: Promise<void>;
+  private shared = false;
+  private chatCursor = -1;
+
+  enableSync() {
+    this.shared = true;
+    const follow = () => {
+      if (this.watching) void this.sync().catch(() => console.warn("Retrying match sync"));
+      this.timer = setTimeout(follow, 250);
+      this.timer.unref();
+    };
+    follow();
+  }
+
+  async setRunning(running: boolean) {
+    await this.db.query("update matches set simulating=$2 where id=$1", [this.id, running]);
+    this.running = running;
+  }
+
+  sync() {
+    return this.syncing ??= this.refresh().finally(() => { this.syncing = undefined; });
+  }
+
+  private async refresh() {
+    const [state] = await this.db.query<{ last_seq: number; simulating: boolean; chat: number }>(
+      "select last_seq, simulating, coalesce((select max(id) from chat where match_id=$1),0) as chat from matches where id=$1", [this.id]);
+    if (this.running !== state.simulating) {
+      this.running = state.simulating;
+      this.send({ type: "status", running: this.running });
+    }
+    if (state.last_seq > this.lastSeq) {
+      for (const ball of await this.since(this.lastSeq)) {
+        if (this.balls.at(-1)?.run !== ball.run) this.balls = [];
+        this.balls.push(ball);
+        this.lastSeq = ball.seq;
+        this.send(ball);
+        if (isLegal(ball) && ball.ball === 6) {
+          const over = this.balls.filter(b => b.innings === ball.innings && b.over === ball.over);
+          const runs = over.reduce((n,b) => n + b.runs, 0);
+          this.send({ type: "over", run: ball.run, innings: ball.innings, over: ball.over, runs, wickets: over.filter(b => b.wicket).length, bucket: BUCKETS[bucketOf(runs)] });
+          this.send({ type: "leaderboard", leaders: await this.leaderboard() });
+        }
+      }
+    }
+    if (this.chatCursor >= 0 && state.chat > this.chatCursor && this.watching) {
+      for (const message of await this.chat()) if (message.id > this.chatCursor) this.send({ type: "chat", message });
+    }
+    this.chatCursor = state.chat;
+    const last = this.balls.at(-1);
+    if (this.running && (!last || Date.now() - Date.parse(last.at) >= this.everyMs)) {
+      await this.bowl().catch(e => {
+        if (!String(e.message).startsWith("expected ball")) throw e;
+      });
+    }
+  }
+
   // ---------- the feed ----------
   start() {
     if (this.running) return;
@@ -331,7 +389,7 @@ export class Match {
   async say(user: { id: string; name: string }, text: string) {
     const [row] = await this.db.query<{ id: number; at: Date }>("insert into chat (match_id, user_id, text) values ($1, $2, $3) returning id, at", [this.id, user.id, text]);
     const message = { id: row.id, userId: user.id, name: user.name, text, at: new Date(row.at).toISOString() };
-    this.send({ type: "chat", message });
+    if (!this.shared) this.send({ type: "chat", message });
     return message;
   }
 

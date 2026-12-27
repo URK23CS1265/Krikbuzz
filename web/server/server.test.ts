@@ -370,3 +370,20 @@ test("pausing and starting during a slow ball leaves one timer", async () => {
   assert.ok(bowled <= 7, `two timers are bowling: ${bowled} balls`);
 });
 const storedSeq = async () => (await db.query<{ last_seq: number }>("select last_seq from matches where id = 'demo'"))[0].last_seq;
+
+test("two hosted workers share the delivery cursor and respect the same pause", async () => {
+  const first = new Match("hosted", db, undefined, 60000);
+  const second = new Match("hosted", db, undefined, 60000);
+  await first.load();
+  await second.load();
+  await Promise.all([first.sync(), second.sync()]);
+  assert.deepEqual((await first.since(0)).map(b => b.seq), [1]);
+  assert.deepEqual(first.now(), second.now());
+  await first.setRunning(false);
+  await second.sync();
+  assert.equal(second.running, false);
+  await first.setRunning(true);
+  await second.sync();
+  assert.equal(second.running, true);
+  assert.equal((await second.since(0)).length, 1);
+});

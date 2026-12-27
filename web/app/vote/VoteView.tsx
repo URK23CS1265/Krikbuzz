@@ -8,7 +8,7 @@ import { VoteScreen } from "../components/Screens";
 /** The shared vote link and QR page. Predicting needs an account, which lives in the app. */
 export function VoteView() {
   const { vote } = useLive();
-  const closed = useSearchParams().get("state") === "closed";
+  const closed = useSearchParams()?.get("state") === "closed";
   return (
     <div className="app centred">
       <VoteScreen closed={closed} signIn={() => location.assign("/?view=me")} />
