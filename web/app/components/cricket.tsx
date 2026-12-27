@@ -70,10 +70,10 @@ export function OverBars({ balls }: { balls: Ball[] }) {
 }
 
 /** "Fan support" is a count of accepted votes, never a chance of winning. */
-export function SupportBar({ votes }: { votes: Record<TeamCode, number> }) {
+export function SupportBar({ votes, closed }: { votes: Record<TeamCode, number>; closed?: boolean }) {
   const w = useWords();
   const pct = share(votes.VAI, votes.MEL);
-  if (!pct) return <p className="font-semibold">Voting open. No votes yet.</p>;
+  if (!pct) return <p className="font-semibold">{closed ? "No votes were cast." : "Voting open. No votes yet."}</p>;
   return (
     <div>
       <div className="num mb-1 flex justify-between font-bold">

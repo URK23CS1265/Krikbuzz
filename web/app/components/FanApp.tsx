@@ -30,16 +30,17 @@ type Tab = keyof typeof ICONS;
 /** Screens that sit inside a tab, and addresses from older versions. */
 const TAB: Record<string, Tab> = { today: "today", live: "live", scorecard: "live", ask: "live", moment: "live", chat: "live", vote: "vote", predict: "vote", creators: "creators", me: "me", recap: "me" };
 
-function Nav({ tab, tools }: { tab: Tab; tools: React.ReactNode }) {
+function Nav({ tab, tools, onPick }: { tab: Tab; tools: React.ReactNode; onPick: () => void }) {
   const w = useWords();
   const names: Record<Tab, string> = { today: w.today, live: w.live, vote: w.vote, creators: w.creators, me: w.me };
   return (
     <nav className="nav" aria-label="Main menu">
-      <a className="brand" href="?view=today" onClick={(e) => { e.preventDefault(); goTo("today"); }}>Krikbuzz</a>
+      <a className="brand" href="?view=today" onClick={(e) => { e.preventDefault(); onPick(); goTo("today"); }}>Krikbuzz</a>
       {(Object.keys(ICONS) as Tab[]).map((id) => (
         <a key={id} href={`?view=${id}`} aria-current={tab === id ? "page" : undefined} onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return;
           e.preventDefault();
+          onPick();
           goTo(id);
         }}>
           <svg viewBox="0 0 24 24" aria-hidden>{ICONS[id]}</svg><span>{names[id]}</span>
@@ -108,8 +109,10 @@ export function Reactions({ m }: { m: State }) {
     const id = performance.now();
     setFloating((all) => [...all, { id, face }].slice(-8));
     setTimeout(() => setFloating((all) => all.filter((f) => f.id !== id)), 1200);
-    localStorage.setItem("krikbuzz-reacted", String(Number(localStorage.getItem("krikbuzz-reacted") ?? 0) + 1));
-    react(emoji).then(() => setError(""), (e) => setError(e.message));
+    react(emoji).then(() => {
+      localStorage.setItem("krikbuzz-reacted", String(Number(localStorage.getItem("krikbuzz-reacted") ?? 0) + 1));
+      setError("");
+    }, (e) => setError(e.message));
   };
   return (
     <div className="reactions">
@@ -219,7 +222,7 @@ export function FanApp() {
   const [dialog, setDialog] = useState<Dialog>();
   const [asked, setAsked] = useState<Asked[]>([]);
   const [part, setPart] = useState<"match" | "schedule" | "table">("match");
-  const [replay, setReplay] = useState<{ kind: "four" | "six" | "out"; id: number }>();
+  const [replay, setReplay] = useState<{ kind: "four" | "six" | "out"; id: number; score: { runs: number; wickets: number } }>();
   const [dismissed, setDismissed] = useState(false);
   const [lost, setLost] = useState(false);
   const v = read(m.balls);
@@ -251,7 +254,11 @@ export function FanApp() {
   // A wicket, four or six while the app is in the background, for fans who asked to be told.
   useEffect(() => {
     if (!moment || !last || !document.hidden || localStorage.getItem("krikbuzz-notify") !== "on" || window.Notification?.permission !== "granted") return;
-    new Notification({ four: "Four!", six: "Six!", out: "Wicket!" }[moment.kind], { body: `${last.striker}. ${v.batting.name} ${last.score.runs}/${last.score.wickets}`, tag: "krikbuzz" });
+    try {
+      new Notification({ four: "Four!", six: "Six!", out: "Wicket!" }[moment.kind], { body: `${last.striker}. ${v.batting.name} ${last.score.runs}/${last.score.wickets}`, tag: "krikbuzz" });
+    } catch {
+      // Android Chrome throws here; a missed alert must not take the app down.
+    }
   }, [moment?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dialogs = <Dialogs open={dialog} setOpen={setDialog} />;
@@ -281,7 +288,7 @@ export function FanApp() {
 
   return (
     <div lang={prefs.lang === "ta" ? "ta" : "en"} className="app">
-      <Nav tab={tab} tools={headButtons} />
+      <Nav tab={tab} tools={headButtons} onPick={() => setPart("match")} />
       <main className={`screen-${view}`} key={tab}>
         {tab === "today" && (part !== "match" ? (
           <>
@@ -329,7 +336,7 @@ export function FanApp() {
             {tools}
             {view === "scorecard" ? <Scorecard />
               : view === "ask" ? <Ask asked={asked} setAsked={setAsked} />
-              : view === "moment" ? <Moment replay={(kind) => { setReplay({ kind, id: performance.now() }); setTimeout(() => setReplay(undefined), 2200); }} />
+              : view === "moment" ? <Moment replay={(kind, score) => { setReplay({ kind, score, id: performance.now() }); setTimeout(() => setReplay(undefined), 2200); }} />
               : (
                 <div className="room">
                   <div className="room-score">
@@ -359,7 +366,7 @@ export function FanApp() {
       {playing && last && (tab === "today" || tab === "live") && (
         <Takeover key={playing.id} kind={playing.kind}>
           <p>{replay ? "Replay" : `${last.striker}, ${playing.kind === "out" ? w.out.toLowerCase() : w.runsOnly(last.runs)}`}</p>
-          <p className="total num">{last.score.runs}<i>/</i>{last.score.wickets}</p>
+          <p className="total num">{(replay ?? last).score.runs}<i>/</i>{(replay ?? last).score.wickets}</p>
         </Takeover>
       )}
       {lost && !dismissed && last && <Offline v={v} close={() => setDismissed(true)} />}

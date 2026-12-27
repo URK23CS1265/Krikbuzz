@@ -135,7 +135,7 @@
   .app .pages { flex: 1; }
   .app .fixtures li { padding: 8px 0; border-bottom: 1px solid var(--edge); display: grid; gap: 4px; font-size: 14px; }
   .app .versus { display: flex; align-items: center; gap: 8px; font-weight: 600; flex-wrap: wrap; }
-  .app .versus span { display: inline-flex; align-items: center; gap: 6px; }
+  .app .versus > span { display: inline-flex; align-items: center; gap: 6px; }
   .app .row { border-bottom: 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .app table { font-size: 14px; }
   .app th, .app td { padding-inline: 4px; }
@@ -308,10 +308,12 @@
   .title { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; }
   .title h2 span { font-weight: 400; color: var(--quiet); } .title button { min-height: 44px; flex: none; }
   .pages { flex: 0 1 auto; min-height: 0; overflow: hidden; }
-  .pages.end { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .pages.end { flex: 1; display: flex; flex-direction: column; }
+  .pages.end > :first-child { margin-top: auto; } /* not justify-content: overflow must go downward so Pages can measure it */
   .pages [hidden] { display: none !important; }
   .pager { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; white-space: nowrap; }
   .pager button { min-height: 44px; }
+  [lang="ta"] .pager { gap: 6px; } [lang="ta"] .pager button { padding-inline: 8px; font-size: 13px; } /* Tamil Older and Newer are long words */
   .overs-list > li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .over-name { font-size: 18px; font-weight: 600; }
   .over-name span { font-size: 13px; font-weight: 400; color: var(--marigold); }
@@ -646,7 +648,7 @@
 
 @layer utilities {
   /* Small phones: the feed gets the room; it already carries the over's commentary. */
-  @media (max-height: 700px) and (max-width: 39.99rem) { .app .room .over-card { display: none; } }
+  @media (max-height: 700px) and (max-width: 39.99rem) { .app .room .over-card, .app .room .room-score:has(.missed) .reactions { display: none; } }
 }
 
 @layer utilities {

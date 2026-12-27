@@ -101,7 +101,7 @@ function FanVote({ closed }: { closed?: boolean }) {
         ))}
       </div>
       {asking ? <p className="quiet note">Totals show after you vote, so nobody is swayed. One vote per device.</p>
-        : vote && <><SupportBar votes={vote.votes} />{!closed && <button type="button" className="text-btn" onClick={() => setChanging(true)}>Change my vote</button>}</>}
+        : vote && <><SupportBar votes={vote.votes} closed={closed} />{!closed && <button type="button" className="text-btn" onClick={() => setChanging(true)}>Change my vote</button>}</>}
       {error && <p role="alert" className="notice bad">{error}</p>}
     </section>
   );
@@ -161,7 +161,7 @@ export function Creators({ moment }: { moment: ReturnType<typeof useMoment> }) {
     setFollowing(next);
     localStorage.setItem("krikbuzz-follow", JSON.stringify(next));
   };
-  const leader = m.leaders[0];
+  const leader = m.leaders.find((l) => l.points > 0); // nobody leads on nought
   return (
     <div className={`creator-room ${wide ? "wide" : ""}`}>
       <section className="card who">
@@ -217,7 +217,7 @@ function Line({ points, at }: { points: number[]; at: number }) {
   );
 }
 
-export function Moment({ replay }: { replay: (kind: Kind) => void }) {
+export function Moment({ replay }: { replay: (kind: Kind, score: { runs: number; wickets: number }) => void }) {
   const { balls } = useLive();
   const v = read(balls);
   const at = v.balls.findLastIndex((b) => momentOf(b));
@@ -243,7 +243,7 @@ export function Moment({ replay }: { replay: (kind: Kind) => void }) {
         <div>
           <h1>{title}</h1>
           <p>{ball.commentary}{ball.commentaryBy === "ai" && <small> (AI)</small>}</p>
-          <button type="button" className="replay" onClick={() => replay(kind)}>▶ Replay this moment</button>
+          <button type="button" className="replay" onClick={() => replay(kind, ball.score)}>▶ Replay this moment</button>
         </div>
       </section>
       <section className="card worm">
@@ -265,8 +265,18 @@ export function Me({ open }: { open: (d: Dialog) => void }) {
   const me = useSession()?.user;
   const [notify, setNotify] = useState(() => typeof localStorage !== "undefined" && localStorage.getItem("krikbuzz-notify") === "on");
   const [refused, setRefused] = useState(false);
+  /** Permission is not enough: Android Chrome grants it and then refuses to show the alert. */
+  const canAlert = async () => {
+    try {
+      if ((await Notification.requestPermission()) !== "granted") return false;
+      new Notification("Match alerts are on", { tag: "krikbuzz" });
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const toggle = async () => {
-    const on = !notify && "Notification" in window && (await Notification.requestPermission()) === "granted";
+    const on = !notify && (await canAlert());
     setRefused(!notify && !on);
     setNotify(on);
     localStorage.setItem("krikbuzz-notify", on ? "on" : "off");
@@ -276,7 +286,7 @@ export function Me({ open }: { open: (d: Dialog) => void }) {
       <button className="card link" onClick={() => open(me ? "settings" : "account")}><b>{me ? "Signed in" : "Sign in"}</b><span>{me ? me.email : "Needed to predict and chat"}</span></button>
       <button className="card link" onClick={() => open("settings")}><b>Settings</b><span>Language, your team, animations</span></button>
       <button className="card link" onClick={() => goTo("recap")}><b>My match recap</b><span>Share what you did tonight</span></button>
-      <button className="card link" aria-pressed={notify} onClick={() => void toggle()}><b>Match alerts: {notify ? "on" : "off"}</b><span>{refused ? "Your browser didn't allow alerts" : "Fours, sixes and wickets while the app is in the background"}</span></button>
+      <button className="card link" aria-pressed={notify} onClick={() => void toggle()}><b>Match alerts: {notify ? "on" : "off"}</b><span>{refused ? "This browser can't show alerts" : "Fours, sixes and wickets while the app is in the background"}</span></button>
       <Schedule />
     </div>
   );

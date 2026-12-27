@@ -3,7 +3,7 @@ import Link from "next/link";
 const screens: [string, string, [string, string][]][] = [
   ["Live match", "/", [["Scorecard", "/?view=scorecard"], ["Predict", "/?view=predict"], ["Chat", "/?view=chat"], ["Ask", "/?view=ask"]]],
   ["Scorer", "/score", []],
-  ["Fan Support voting", "/vote", [["No votes yet", "/vote?state=zero"], ["Voting closed", "/vote?state=closed"]]],
+  ["Fan Support voting", "/vote", [["Voting closed", "/vote?state=closed"]]],
   ["Broadcast overlay (1920×1080)", "/overlay", [["Support revealed", "/overlay?support=shown"], ["Four", "/overlay?play=four"], ["Six", "/overlay?play=six"], ["Out", "/overlay?play=out"]]],
   ["Creator controls", "/studio", []],
 ];

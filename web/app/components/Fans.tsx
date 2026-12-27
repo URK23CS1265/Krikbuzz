@@ -16,16 +16,20 @@ export const bucketText = (w: W, b: string) => (b === "0-5" ? w.to(0, 5) : b ===
 export function usePick(signIn: () => void) {
   const me = useSession()?.user;
   const { balls, mine } = useLive();
-  const [choice, setChoice] = useState<string>();
+  const [picked, setPicked] = useState<{ for: string; bucket: string }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const open = balls.length ? openOver(balls) : undefined;
   const pick = open && mine.find((p) => p.run === open.run && p.innings === open.innings && p.over === open.over);
+  // A range chosen for one over must not stay selected for the next.
+  const key = open ? `${open.run}-${open.innings}-${open.over}` : "";
+  const choice = picked?.for === key ? picked.bucket : undefined;
+  const setChoice = (bucket: string) => setPicked({ for: key, bucket });
   const submit = async () => {
     if (!me) return signIn();
     setBusy(true);
     setError("");
-    await api("POST", "/matches/demo/predictions", { innings: open!.innings, over: open!.over, bucket: choice }).then(() => setChoice(undefined), (e) => setError(e.message));
+    await api("POST", "/matches/demo/predictions", { innings: open!.innings, over: open!.over, bucket: choice }).then(() => setPicked(undefined), (e) => setError(e.message));
     await loadMine();
     setBusy(false);
   };

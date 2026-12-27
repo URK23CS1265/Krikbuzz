@@ -19,7 +19,7 @@ export function Pages({ children, end }: { children: React.ReactNode; end?: bool
     const fit = () => {
       const rows = [...el.querySelectorAll<HTMLElement>("[data-row]")];
       rows.forEach((r) => (r.hidden = false));
-      const heights = rows.map((r) => r.offsetHeight);
+      const heights = rows.map((r) => r.getBoundingClientRect().height); // offsetHeight rounds, and 30 rows of rounding cuts one off
       const room = el.clientHeight - (el.scrollHeight - heights.reduce((a, b) => a + b, 0)) + 1;
       const all = heights.reduce((a, b) => a + b, 0) <= room;
       const count = (start: number, step: 1 | -1) => {
