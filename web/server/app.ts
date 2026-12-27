@@ -119,15 +119,15 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     res.cookie("krikbuzz_voter", voter, { httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: 365 * 24 * 3600 * 1000 });
     res.json({ choice: team, votes: await m.votes() });
   });
-  api.post("/matches/:id/reactions", (req, res) => {
+  api.post("/matches/:id/reactions", async (req, res) => {
     const m = matchOf(req);
     const { emoji } = read(Reaction, req.body);
     if (!reactions(req.ip ?? "")) throw new Fail(429, "Slow down a little.");
-    m.react(emoji);
+    await m.react(emoji);
     res.status(204).end();
   });
 
-  api.get("/health", (_req, res) => void res.json({ status: "ok" }));
+  api.get("/health", (_req, res) => void res.set("X-Server-Time", String(Date.now())).json({ status: "ok" }));
 
   api.post("/auth/signup", async (req, res) => {
     if (!accounts(req.ip ?? "")) throw new Fail(429, "Too many attempts. Wait a minute and try again.");
@@ -191,7 +191,7 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     const user = await signedIn(req);
     const m = matchOf(req);
     const { text } = read(Text, req.body);
-    if (!chats(user.id)) throw new Fail(429, "You can send 5 messages every 10 seconds. Wait a moment.");
+    if (!chats(user.id) || (o.shared && !(await m.reserveChat(user.id)))) throw new Fail(429, "You can send 5 messages every 10 seconds. Wait a moment.");
     const reason = rules(text) ?? ((await ai?.allows(text)) === false ? "That message isn't suitable for this chat, so it wasn't sent." : undefined);
     if (reason) throw new Fail(422, reason);
     res.status(201).json({ message: await m.say(user, text) });

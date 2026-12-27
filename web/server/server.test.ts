@@ -378,7 +378,16 @@ test("two hosted workers share the delivery cursor and respect the same pause", 
   await second.load();
   await Promise.all([first.sync(), second.sync()]);
   assert.deepEqual((await first.since(0)).map(b => b.seq), [1]);
-  assert.deepEqual(first.now(), second.now());
+  // JSON omits the undefined first-innings target.
+  assert.deepEqual(JSON.parse(JSON.stringify(first.now())), JSON.parse(JSON.stringify(second.now())));
+  const [account] = await db.query<{ id: string }>("select id from users limit 1");
+  for (let i = 0; i < 5; i++) assert.equal(await first.reserveChat(account.id), true);
+  assert.equal(await second.reserveChat(account.id), false);
+  first.enableSync();
+  await first.react("clap");
+  await second.sync();
+  assert.equal(second.room().reactions.clap, 1);
+  await first.stop();
   await first.setRunning(false);
   await second.sync();
   assert.equal(second.running, false);

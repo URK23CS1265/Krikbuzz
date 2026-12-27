@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+[Open the live demo](https://krikbuzz-wheat-psi.vercel.app) · [API health](https://krikbuzz-wheat-psi.vercel.app/api/health)
+
 Open the live match to see the score, current over, batters and bowler. Switch between Commentary, Scorecard, Chat and Ask the match. Predict the next over and follow the leaderboard beside the score on desktop or use Predict on mobile. Today, Creators and Me hold the extras.
 
 In browsers with speech recognition, the microphone in Ask fills an editable draft. Check the names and press Ask to send. The browser may process audio through its speech service. Use localhost or HTTPS and allow microphone access. Typed questions work independently of speech recognition.
@@ -44,7 +46,7 @@ For Claude: `ant auth login` and `ANTHROPIC_PROFILE=default`, or set `ANTHROPIC_
 
 ## How it works
 
-One Node process serves the website, the API and the live connection (`web/server/`).
+In local or persistent hosting, one Node process serves the website, the API and the live connection (`web/server/`).
 
 1. The simulator bowls a ball every 2.5 seconds. The ball is stored first, then sent to everyone, so what fans see is always on record.
 2. Each ball has a number, `seq`, that only goes up. A phone that drops out reconnects with the last number it saw and receives everything after it, in order, before live balls continue.
@@ -78,7 +80,21 @@ Also: `GET /api/me`, `POST /api/auth/logout`, and `GET` for one match, your pred
 - **AI readiness.** Check the startup log for Meta or Claude and watch for the AI label on commentary. By default the server budgets 500 commentary requests per UTC day per process while viewers are connected and two concurrent requests. At 2.5 seconds per ball, a full day could require 34,560 requests. Review provider capacity and cost before changing `AI_COMMENTARY_PER_DAY`. Without credentials the demo uses templates, rule-based questions and local moderation.
 - **100,000 fans.** Start by measuring outbound bandwidth, socket backpressure, event loop delay and replay load during reconnects. The single process handles every socket. To scale, elect one simulator, publish committed deliveries to multiple WebSocket workers, share rate limits and keep ordered database replay for gaps. Repeat the 50-client test against the deployed URL to include network latency.
 
-## Put it online
+## Vercel deployment
+
+The linked project builds `web` from `main` with Node 24. Production uses Neon PostgreSQL. Set `DATABASE_URL` and `META_API_KEY` in Vercel. The website, API and socket share a domain. The API uses an Express adapter in `pages/api` and the WebSocket endpoint uses the Vercel upgrade handler in `app/ws`.
+
+The Vercel simulator runs while fans are connected. HTTP requests also check for a due delivery. If all functions go idle, the simulator resumes when traffic returns. For uninterrupted simulation even with zero traffic, use the persistent Node server below. Vercel workers poll the shared cursor every 250 ms while connected. Row locking prevents two workers from storing the same sequence. The browser reconnects with its last sequence when Vercel closes a socket. Chat limits are shared in PostgreSQL. Viewer counts and AI budgets are local to a worker.
+
+To check a live deployment from the repo root after installing dependencies, run:
+
+```sh
+node web/server/check-live.mjs https://krikbuzz-wheat-psi.vercel.app
+```
+
+This opens 50 sockets, checks eight consecutive deliveries on every client, then reconnects for three missed balls. It uses the server timestamp in the health response to account for local clock skew.
+
+## Persistent Node deployment
 
 It needs a host that keeps a Node process running and allows WebSockets, plus PostgreSQL. Run one copy only (see limits).
 
@@ -87,7 +103,7 @@ It needs a host that keeps a Node process running and allows WebSockets, plus Po
 
 ## Known limits
 
-- One server process. A second copy would need a shared lock for the simulator, and Redis to pass balls and rate limits between them.
+- For the persistent Node deployment, run one server process. A second copy would need a shared lock for the simulator, and Redis to pass balls and rate limits between them.
 - The demo keeps the balls of the last six matches. Points are kept for good.
 - The innings rules are simplified: no runs off the bat on a no-ball, and no extra runs on a wide.
 - The Scorer, Creator dashboard and most of the Overlay are prototypes and are not connected to this server. Votes on the overlay and the /vote page are real.

@@ -51,9 +51,9 @@ export class Match {
   async load() {
     await this.db.query("insert into matches (id, title) values ($1, $2) on conflict (id) do nothing", [this.id, `${teams.VAI.name} v ${teams.MEL.name}`]);
     const [m] = await this.db.query<{ last_seq: number }>("select last_seq from matches where id = $1", [this.id]);
-    this.lastSeq = m.last_seq;
     const rows = await this.db.query<Row>("select data, commentary, commentary_by from balls where match_id = $1 and run = (select max(run) from balls where match_id = $1) order by seq", [this.id]);
     this.balls = rows.map(toBall);
+    this.lastSeq = this.balls.at(-1)?.seq ?? m.last_seq;
   }
 
   // Vercel can send HTTP and sockets to different workers. Only one poll per
@@ -61,6 +61,7 @@ export class Match {
   private syncing?: Promise<void>;
   private shared = false;
   private chatCursor = -1;
+  private revision = -1;
 
   enableSync() {
     this.shared = true;
@@ -82,8 +83,18 @@ export class Match {
   }
 
   private async refresh() {
-    const [state] = await this.db.query<{ last_seq: number; simulating: boolean; chat: number }>(
-      "select last_seq, simulating, coalesce((select max(id) from chat where match_id=$1),0) as chat from matches where id=$1", [this.id]);
+    const [state] = await this.db.query<{ last_seq: number; simulating: boolean; chat: number; revision: number; lines: { seq: number; text: string }[] | null }>(
+      `select last_seq, simulating, coalesce((select revision from fan_events where match_id=$1),0) as revision, coalesce((select max(id) from chat where match_id=$1),0) as chat,
+        (select json_agg(json_build_object('seq',seq,'text',commentary)) from balls
+         where match_id=$1 and seq > matches.last_seq-5 and commentary_by='ai') as lines
+       from matches where id=$1`, [this.id]);
+    for (const line of state.lines ?? []) {
+      const ball = this.balls.findLast(b => b.seq === line.seq);
+      if (!ball || ball.commentaryBy === "ai") continue;
+      ball.commentary = line.text;
+      ball.commentaryBy = "ai";
+      this.send({ type: "commentary", ballSeq: line.seq, text: line.text, by: "ai" });
+    }
     if (this.running !== state.simulating) {
       this.running = state.simulating;
       this.send({ type: "status", running: this.running });
@@ -102,6 +113,13 @@ export class Match {
         }
       }
     }
+    if (state.revision !== this.revision && state.revision > 0) {
+      const [fan] = await this.db.query<{ reactions: Record<Emoji, number> }>("select reactions from fan_events where match_id=$1", [this.id]);
+      this.reactions = fan.reactions;
+      this.send(this.room());
+      this.send({ type: "votes", votes: await this.votes() });
+    }
+    this.revision = state.revision;
     if (this.chatCursor >= 0 && state.chat > this.chatCursor && this.watching) {
       for (const message of await this.chat()) if (message.id > this.chatCursor) this.send({ type: "chat", message });
     }
@@ -196,7 +214,7 @@ export class Match {
   }
 
   private async comment(ball: LiveBall) {
-    if (!this.ai || this.clients.size === 0) return;
+    if (!this.ai || (!this.shared && this.clients.size === 0)) return;
     const line = await this.ai.commentary(ballFacts(ball)).catch(() => undefined);
     if (!line) return;
     ball.commentary = line;
@@ -359,13 +377,23 @@ export class Match {
     }, 400);
   }
 
-  react(emoji: Emoji) {
+  private async recordEvent(emoji?: Emoji) {
+    await this.db.query(`insert into fan_events (match_id) values ($1) on conflict do nothing`, [this.id]);
+    await this.db.query(`update fan_events set revision = revision+1, reactions = case
+      when $2::text is null then reactions
+      else jsonb_set(reactions, array[$2::text], to_jsonb((reactions->>$2::text)::int + 1)) end where match_id=$1`,
+    [this.id, emoji ?? null]);
+  }
+
+  async react(emoji: Emoji) {
+    if (this.shared) return this.recordEvent(emoji);
     this.reactions[emoji]++;
     this.tellRoom();
   }
 
   async vote(voter: string, team: TeamCode) {
     await this.db.query("insert into votes (match_id, voter, team) values ($1, $2, $3) on conflict (match_id, voter) do update set team = $3", [this.id, voter, team]);
+    if (this.shared) return this.recordEvent();
     this.counting ??= setTimeout(async () => {
       this.counting = undefined;
       await this.votes().then((votes) => this.send({ type: "votes", votes }), (e) => console.error("votes not sent:", e.message));
@@ -386,6 +414,19 @@ export class Match {
   }
 
   // ---------- chat ----------
+  // Serialize the rolling chat window across all HTTP workers.
+  async reserveChat(id: string) {
+    return this.db.tx(async q => {
+      await q("insert into chat_limits (user_id) values ($1) on conflict do nothing", [id]);
+      await q("select 1 from chat_limits where user_id=$1 for update", [id]);
+      const rows = await q(`update chat_limits set attempts = array_append(
+        array(select t from unnest(attempts) t where t > now() - interval '10 seconds'), now())
+        where user_id=$1 and (select count(*) from unnest(attempts) t where t > now() - interval '10 seconds') < 5
+        returning user_id`, [id]);
+      return rows.length === 1;
+    });
+  }
+
   async say(user: { id: string; name: string }, text: string) {
     const [row] = await this.db.query<{ id: number; at: Date }>("insert into chat (match_id, user_id, text) values ($1, $2, $3) returning id, at", [this.id, user.id, text]);
     const message = { id: row.id, userId: user.id, name: user.name, text, at: new Date(row.at).toISOString() };
