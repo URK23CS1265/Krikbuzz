@@ -64,7 +64,7 @@ export function OverlayView() {
         </div>
       )}
 
-      <Lane live={!m.paused && !over} moment={moment} style={{ position: "absolute", left: u(64), width: u(1792), bottom: u(223), height: u(88), margin: 0 }} />
+      <Lane live={!m.paused && !over} moment={null} style={{ position: "absolute", left: u(64), width: u(1792), bottom: u(223), height: u(88), margin: 0 }} />
       <div className="box flex items-stretch" style={{ left: u(48), right: u(48), bottom: u(40), boxShadow: moment ? `0 0 0 ${u(8)} var(--${{ four: "good", six: "good", out: "wicket" }[moment.kind]})` : undefined, height: u(184), borderRadius: u(26), overflow: "hidden" }}>
         <div className="flex flex-col justify-center" style={{ background: `linear-gradient(110deg, ${home.colour}, ${home.colour}55)`, width: u(420), padding: u(28) }}>
           <p style={{ fontSize: u(44), fontWeight: 650, lineHeight: 1.05 }}>{home.name}</p>

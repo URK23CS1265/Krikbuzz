@@ -271,15 +271,15 @@
   .takeover > * { position: absolute; }
   .tk-art { inset: 0; background: url(/art/tall.webp) 50% 100% / cover; }
   .tk-art.broken { background-image: url(/art/tall-out.webp); animation: tk-show 1ms 420ms both, tk-shake 320ms 420ms; }
-  .tk-wash { inset: 0; background: linear-gradient(180deg, var(--wash) 30%, color-mix(in srgb, var(--wash) 40%, transparent) 65%, var(--deep)); animation: tk-fade 260ms 180ms both; }
+  .tk-wash { inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--wash) 80%, transparent) 30%, color-mix(in srgb, var(--wash) 40%, transparent) 65%, var(--deep)); animation: tk-fade 260ms 180ms both; }
   .out .tk-wash { animation-delay: 440ms; }
-  .takeover .tk-word { inset: 8cqh 0 auto; margin: 0; text-align: center; color: #fff; font-weight: 800; font-size: min(72cqw, 46cqh); line-height: 1; letter-spacing: -0.04em; text-shadow: 0 12px 40px #0007; animation: tk-land 460ms 330ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both; }
+  .takeover .tk-word { inset: 6cqh 0 auto; margin: 0; text-align: center; color: #fff; font-weight: 800; font-size: min(100cqw, 60cqh); line-height: 1; letter-spacing: -0.04em; text-shadow: 0 12px 40px #0007; animation: tk-land 460ms 330ms cubic-bezier(0.2, 0.9, 0.25, 1.25) both; }
   .takeover.out .tk-word { font-size: min(44cqw, 36cqh); animation-delay: 480ms; }
   .tk-ball { left: -12cqmin; top: -12cqmin; width: 24cqmin; height: 24cqmin; --hit-x: 34cqw; --hit-y: 62cqh; }
   .tk-ball i { display: block; width: 100%; height: 100%; background: url(/art/ball.webp) 0 0 / 600% 400%; filter: drop-shadow(0 14px 18px #0008); animation: tk-turn-x 250ms steps(6, jump-none) infinite, tk-turn-y 1s steps(4, jump-none) infinite; }
   .four .tk-ball { animation: tk-four 1050ms cubic-bezier(0.25, 0.6, 0.5, 1) both; }
   .six .tk-ball { animation: tk-six 1200ms cubic-bezier(0.3, 0.5, 0.6, 1) both; }
-  .out .tk-ball { animation: tk-out 420ms cubic-bezier(0.5, 0, 0.9, 0.6) both, tk-gone 1ms 420ms forwards; }
+  .out .tk-ball { animation: tk-out 420ms cubic-bezier(0.5, 0, 0.9, 0.6) both, tk-gone 1ms 480ms forwards; }
   .tk-card { left: 50%; bottom: 7cqh; translate: -50% 0; width: min(88cqw, 420px); padding: 14px 18px; border-radius: 22px; background: var(--paper); color: var(--navy); text-align: center; box-shadow: 0 24px 60px #0006; border-top: 6px solid var(--wash); animation: tk-rise 420ms 620ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
   .tk-card p { margin: 0; font-size: clamp(17px, 3cqh, 24px); font-weight: 700; line-height: 1.25; }
   .takeover .tk-card .total { font-size: clamp(44px, 10cqh, 84px); line-height: 1.05; min-height: 0; }
@@ -647,4 +647,11 @@
 @layer utilities {
   /* Small phones: the feed gets the room; it already carries the over's commentary. */
   @media (max-height: 700px) and (max-width: 39.99rem) { .app .room .over-card { display: none; } }
+}
+
+@layer utilities {
+  /* The creator stage already shows the stadium, so its screen is the whole stage. */
+  .app .stage { position: relative; }
+  .app .stage .screen { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+  .app .stage > :not(.screen) { position: relative; z-index: 1; }
 }

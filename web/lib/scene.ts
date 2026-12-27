@@ -113,7 +113,9 @@ export function drawRetro(c: Ctx, W: number, H: number, kind?: Moment, ms = 0, c
     // Over a stream the word needs its own colour behind it.
     c.fillStyle = WASH[kind];
     c.beginPath();
-    c.roundRect(W / 2 - size * 1.5, H / 2 - size * 0.6, size * 3, size * 1.2, size * 0.3);
+    c.font = `800 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+    const wide = c.measureText(WORD[kind]).width + size * 0.7;
+    c.roundRect((W - wide) / 2, H / 2 - size * 0.6, wide, size * 1.2, size * 0.3);
     c.fill();
   }
   word(c, WORD[kind], W / 2, H / 2, size, mix(1.8, 1, u));
@@ -179,11 +181,25 @@ export function drawLane(c: Ctx, W: number, clock: number, state: LaneState, sin
   ball(c, ...at(t), 6, t);
 }
 
-/** The whole ground with the ball travelling along the bottom of it. */
+/** The stadium with the ball travelling across the pitch. The picture already has its own stumps. */
 export function drawGround(c: Ctx, W: number, H: number, clock: number, state: LaneState) {
   drawStadium(c, W, H);
-  c.save();
-  c.translate(0, H - LANE_H - 2);
-  drawLane(c, W, clock, state);
-  c.restore();
+  const r = H * 0.07;
+  const at = (s: number): [number, number] => {
+    const lap = (((s / 2.4) % 2) + 2) % 2;
+    const u = lap < 1 ? lap : 2 - lap;
+    return [mix(W * 0.08, W * 0.92, u), H * 0.88 - Math.abs(Math.sin(u * Math.PI * 2)) * H * 0.3];
+  };
+  const t = clock / 1000;
+  if (state === "run") {
+    c.fillStyle = "#ffffff";
+    for (let k = 12; k > 0; k--) {
+      c.globalAlpha = 0.45 * (1 - k / 13);
+      c.beginPath();
+      c.arc(...at(t - k * 0.03), r * (1 - k / 18), 0, 7);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  ball(c, ...at(t), r, t);
 }
