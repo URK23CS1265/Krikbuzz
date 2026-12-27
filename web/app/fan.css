@@ -619,3 +619,8 @@
   .app .room > *, .app .room-score > * { min-width: 0; }
   @media not (min-width: 40rem) { .app .matchday > .link { padding-block: 0; line-height: 1.2; gap: 0; } .app .matchday .link:nth-of-type(n+3) span, .app[lang="ta"] .matchday .link span { display: none; } }
 }
+
+@layer utilities {
+  /* Small phones: the feed gets the room; it already carries the over's commentary. */
+  @media (max-height: 700px) and (max-width: 39.99rem) { .app .room .over-card { display: none; } }
+}
