@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
 import { Input } from "@openuidev/react-ui/Input";
-import { loadMine, openOver, useLive } from "@/lib/live";
+import { loadMine, openOver, read, useLive } from "@/lib/live";
 import { api, useSession } from "@/lib/session";
 import { ENGLISH, useWords } from "@/lib/words";
 import { Pages, Segments } from "./Pages";
@@ -12,87 +12,77 @@ const BUCKETS = ["0-5", "6-10", "11+"] as const;
 type W = ReturnType<typeof useWords>;
 export const bucketText = (w: W, b: string) => (b === "0-5" ? w.to(0, 5) : b === "6-10" ? w.to(6, 10) : w.more);
 
-export function Predict({ signIn }: Props) {
-  const w = useWords();
+/** The next over: choose, then submit. The server takes one pick per over. */
+export function usePick(signIn: () => void) {
   const me = useSession()?.user;
-  const { balls, mine, leaders, moved, link } = useLive();
-  const [part, setPart] = useState<"pick" | "leaders">("pick");
+  const { balls, mine } = useLive();
+  const [choice, setChoice] = useState<string>();
   const [error, setError] = useState("");
-  const [sending, setSending] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const open = balls.length ? openOver(balls) : undefined;
   const pick = open && mine.find((p) => p.run === open.run && p.innings === open.innings && p.over === open.over);
-  const you = leaders.find((l) => l.id === me?.id);
-
-  const choose = async (bucket: string) => {
+  const submit = async () => {
     if (!me) return signIn();
-    setSending(bucket);
+    setBusy(true);
     setError("");
-    await api("POST", "/matches/demo/predictions", { innings: open!.innings, over: open!.over, bucket }).catch((e) => setError(e.message));
+    await api("POST", "/matches/demo/predictions", { innings: open!.innings, over: open!.over, bucket: choice }).then(() => setChoice(undefined), (e) => setError(e.message));
     await loadMine();
-    setSending(undefined);
+    setBusy(false);
   };
+  return { open, pick, choice: pick?.bucket ?? choice, setChoice, submit, busy, error };
+}
 
+export function Predict({ p }: { p: ReturnType<typeof usePick> }) {
+  const w = useWords();
+  const { balls, link } = useLive();
   return (
-    <>
-      <Segments className="lg:hidden" label={w.predict} value={part} onChange={setPart} items={[["pick", w.predict], ["leaders", w.leaders]]} />
-      <div className="cards">
-        <section className={`panel ${part === "pick" ? "" : "max-lg:hidden"}`}>
-          {open ? (
-            <>
-              <h2 className="question">{w.howMany(open.over)}</h2>
-              <div className="buckets">
-                {BUCKETS.map((b) => (
-                  <button key={b} aria-pressed={(pick?.bucket ?? sending) === b} disabled={!!pick || !!sending || link !== "live"} onClick={() => void choose(b)}>
-                    <b>{bucketText(w, b)}</b>
-                    <span>{pick?.bucket === b ? w.locked : w.runs}</span>
-                  </button>
-                ))}
-              </div>
-              <p className="hint mt-3 text-sm text-quiet">{pick ? w.points : w.rule}</p>
-            </>
-          ) : <p className="question">{balls.length ? w.noOpen : w.connecting}</p>}
-          {error && <p role="alert" className="notice bad">{error}</p>}
-          <h2 className="mt-4">{w.picks}</h2>
-          {!me ? <Button className="mt-2 self-start" variant="secondary" onClick={signIn}>{w.signIn}</Button> : mine.length === 0 ? <p className="text-quiet">{w.noPicks}</p> : (
-            <Pages>
-              <ul>
-                {mine.map((p) => (
-                  <li key={`${p.run}-${p.innings}-${p.over}`} data-row className="row">
-                    <span>{w.over(p.over)}: {bucketText(w, p.bucket)}</span>
-                    {p.points === null ? <span className="text-quiet">{w.waiting}</span> : (
-                      <span className="num"><span className="text-quiet">{w.runsOnly(p.actual ?? 0)}</span> <b className={`tone ${p.points === 10 ? "tone-good" : p.points === 3 ? "tone-warn" : "tone-none"}`}>+{p.points}</b></span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Pages>
-          )}
-        </section>
+    <section className="card predict">
+      <p className="label">Predict, next over</p>
+      {p.open ? (
+        <>
+          <h2 className="question">{w.howMany(p.open.over)}</h2>
+          <div className="buckets">
+            {BUCKETS.map((b, i) => (
+              <button key={b} type="button" aria-pressed={p.choice === b} disabled={!!p.pick || p.busy || link !== "live"} onClick={() => p.setChoice(b)}>
+                <b>{bucketText(w, b)}</b>
+                <span>{["Tight", "Typical", "Big over"][i]}</span>
+              </button>
+            ))}
+          </div>
+          <p className="hint">{p.pick ? `${w.locked}. ${w.points}` : w.rule}</p>
+        </>
+      ) : <p className="question">{balls.length ? w.noOpen : w.connecting}</p>}
+      {p.error && <p role="alert" className="notice bad">{p.error}</p>}
+    </section>
+  );
+}
 
-        <section className={`panel ${part === "leaders" ? "" : "max-lg:hidden"}`}>
-          <h2>{w.leaders}</h2>
-          {you && <p className="num notice">{w.place(you.rank, leaders.length, you.points)}</p>}
-          {leaders.length === 0 ? <p className="text-quiet">{w.noLeaders}</p> : (
-            <Pages>
-              <table>
-                <thead><tr><th><span className="sr-only">Place</span></th><th className="!text-left">{w.fan}</th><th>{w.right}</th><th>{w.pts}</th></tr></thead>
-                <tbody>
-                  {leaders.map((l) => {
-                    const up = moved[l.id] ?? 0;
-                    return (
-                      <tr key={l.id} data-row className={l.id === me?.id ? "in" : ""}>
-                        <td>{l.rank}{up !== 0 && <span className={up > 0 ? "up" : "down"}><span className="sr-only">{up > 0 ? "up" : "down"} </span>{Math.abs(up)}</span>}</td>
-                        <td className="name">{l.id === me?.id ? w.you : l.name}</td><td>{l.exact} / {l.attempts}</td><td className="font-semibold">{l.points}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Pages>
-          )}
-        </section>
-      </div>
-    </>
+/** Who is ahead, and how your own picks went. */
+export function Standings() {
+  const w = useWords();
+  const me = useSession()?.user;
+  const { mine, leaders } = useLive();
+  const [part, setPart] = useState<"leaders" | "picks">("leaders");
+  return (
+    <div className="standings">
+      <Segments label={w.predict} value={part} onChange={setPart} items={[["leaders", w.leaders], ["picks", w.picks]]} />
+      {part === "leaders" ? (leaders.length === 0 ? <p>Nobody has scored points yet. Be the first.</p> : (
+        <Pages key="l">
+          <ul>{leaders.map((l) => <li key={l.id} data-row className="row"><span>{l.rank}. {l.id === me?.id ? w.you : l.name}</span><b className="num">{l.points}</b></li>)}</ul>
+        </Pages>
+      )) : mine.length === 0 ? <p>{w.noPicks}</p> : (
+        <Pages key="p">
+          <ul>
+            {mine.map((p) => (
+              <li key={`${p.run}-${p.innings}-${p.over}`} data-row className="row">
+                <span>{w.over(p.over)}: {bucketText(w, p.bucket)}</span>
+                {p.points === null ? <span>{w.waiting}</span> : <span className="num">{w.runsOnly(p.actual ?? 0)} <b className={`tone ${p.points === 10 ? "tone-good" : p.points === 3 ? "tone-warn" : "tone-none"}`}>+{p.points}</b></span>}
+              </li>
+            ))}
+          </ul>
+        </Pages>
+      )}
+    </div>
   );
 }
 
@@ -101,7 +91,7 @@ const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "numeri
 export function Chat({ signIn }: Props) {
   const w = useWords();
   const me = useSession()?.user;
-  const { chat, link } = useLive();
+  const { chat, link, balls } = useLive();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -116,9 +106,16 @@ export function Chat({ signIn }: Props) {
   return (
     <section className="panel fill">
       <h2>{w.chat}</h2>
-      {chat.length === 0 ? <p className="flex-1 text-quiet">{w.noChat}</p> : (
+      {chat.length === 0 && balls.length === 0 ? <p className="flex-1 text-quiet">{w.noChat}</p> : (
         <Pages end>
           <ol className="chat" aria-live="polite">
+            {read(balls).balls.slice(-10).map((b) => (
+              <li key={`ball-${b.seq}`} data-row className="call">
+                <i className={`num ${b.wicket ? "out" : b.runs === 4 || b.runs === 6 ? "big" : ""}`} aria-hidden>{b.wicket ? "W" : b.runs}</i>
+                <p><b>Commentary</b> <time className="num">{b.over - 1}.{b.ball}</time></p>
+                <span>{b.commentary ?? `${b.striker}, ${b.runs} off ${b.bowler}.`}</span>
+              </li>
+            ))}
             {chat.map((m, i) => {
               const follows = chat[i - 1]?.userId === m.userId && Date.parse(m.at) - Date.parse(chat[i - 1].at) < 120_000;
               return (
@@ -137,7 +134,7 @@ export function Chat({ signIn }: Props) {
           <Input value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); }} maxLength={300} aria-label={w.say} placeholder={w.say} size="large" />
           <Button type="submit" size="large" disabled={busy || link !== "live"}>{w.send}</Button>
         </form>
-      ) : <Button size="large" onClick={signIn}>{w.signIn}</Button>}
+      ) : <button type="button" className="composer" onClick={signIn}><span>{w.say}</span><b>{w.signIn}</b></button>}
     </section>
   );
 }

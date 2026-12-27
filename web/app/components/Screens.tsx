@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
+import { Modal } from "@openuidev/react-ui/Modal";
 import { byOver, momentOf, runRate, summarize, type Moment as Kind } from "@/lib/cricket";
 import { castVote, read, useLive, type useMoment } from "@/lib/live";
 import { teams, type TeamCode } from "@/lib/match";
@@ -8,7 +9,7 @@ import { creators, fixtures, LANGUAGES, LEAGUE, sides6, table } from "@/lib/samp
 import { useSession } from "@/lib/session";
 import type { Dialog } from "./Account";
 import { SupportBar } from "./cricket";
-import { Predict } from "./Fans";
+import { Predict, Standings, usePick } from "./Fans";
 import { BigScreen } from "./Game";
 import { goTo } from "./Menu";
 import { Pages, Segments } from "./Pages";
@@ -108,13 +109,23 @@ function FanVote({ closed }: { closed?: boolean }) {
 
 export function VoteScreen({ signIn, closed }: { signIn: () => void; closed?: boolean }) {
   const [part, setPart] = useState<"vote" | "predict">("vote");
+  const [standings, setStandings] = useState(false);
+  const p = usePick(signIn);
   return (
     <>
-      <Segments className="phone-only" label="Vote or predict" value={part} onChange={setPart} items={[["vote", "Fan vote"], ["predict", "Next over"]]} />
-      <div className="vote-screen">
-        <div className={part === "vote" ? "" : "wide-only"}><FanVote closed={closed} /></div>
-        <div className={`predict ${part === "predict" ? "" : "wide-only"}`}><Predict signIn={signIn} /></div>
+      <Segments className="short-only" label="Vote or predict" value={part} onChange={setPart} items={[["vote", "Fan vote"], ["predict", "Next over"]]} />
+      <div className="vote-screen" data-part={part}>
+        <FanVote closed={closed} />
+        <Predict p={p} />
+        <div className="vote-actions">
+          <button type="button" className="cta" disabled={!p.open || !!p.pick || !p.choice || p.busy} onClick={() => void p.submit()}>
+            {p.pick ? "Prediction locked in" : p.choice ? "Submit prediction" : "Choose a range to predict"}
+          </button>
+          <p className="quiet">One pick per over, and it can&apos;t be changed after you submit. <button type="button" className="text-btn" onClick={() => setStandings(true)}>Leaders and your picks</button></p>
+        </div>
+        <section className="card board-card"><Standings /></section>
       </div>
+      <Modal title="Leaders and your picks" size="sm" open={standings} onOpenChange={setStandings}><Standings /></Modal>
     </>
   );
 }
@@ -124,54 +135,69 @@ export function Creators({ moment }: { moment: ReturnType<typeof useMoment> }) {
   const m = useLive();
   const v = read(m.balls);
   const [lang, setLang] = useState<"All" | (typeof LANGUAGES)[number]>("All");
-  const [room, setRoom] = useState<string>();
+  const [pickedId, setPicked] = useState<string>();
+  const [wide, setWide] = useState(false);
   const [following, setFollowing] = useState<string[]>(() => JSON.parse((typeof localStorage !== "undefined" && localStorage.getItem("krikbuzz-follow")) || "[]"));
-  const follow = (id: string) => {
-    const next = following.includes(id) ? following.filter((f) => f !== id) : [...following, id];
+  const list = creators.filter((c) => lang === "All" || c.lang === lang);
+  const c = list.find((x) => x.id === pickedId) ?? list[0];
+  const follow = () => {
+    const next = following.includes(c.id) ? following.filter((f) => f !== c.id) : [...following, c.id];
     setFollowing(next);
     localStorage.setItem("krikbuzz-follow", JSON.stringify(next));
   };
-  const open = creators.find((c) => c.id === room);
-  if (open) return (
-    <section className="card fill stage">
-      <div className="row"><h2>{open.name}</h2><Button size="small" variant="secondary" onClick={() => setRoom(undefined)}>All creators</Button></div>
-      <p className="quiet">Sample creator. Video streaming isn&apos;t set up yet, so this shows the room around the video.</p>
-      <div className="video"><BigScreen live={m.link === "live" && m.running} moment={moment} /><p className="num">{v.batting.name} {v.summary.runs}/{v.summary.wickets}</p></div>
-    </section>
-  );
+  const leader = m.leaders[0];
   return (
-    <>
+    <div className={`creator-room ${wide ? "wide" : ""}`}>
+      <section className="card who">
+        <span className="badge big" style={{ background: c.backs ? teams[c.backs].colour : "#5d6b73" }} aria-hidden>{c.name[0]}</span>
+        <p><b>{c.name}</b><span className="quiet">Cricket in {c.lang}. {c.about}</span></p>
+        <button type="button" className="follow" aria-pressed={following.includes(c.id)} onClick={follow}>{following.includes(c.id) ? "✓ Following" : "Follow"}</button>
+        {list.length > 1 && <button type="button" className="text-btn next" onClick={() => setPicked(list[(list.indexOf(c) + 1) % list.length].id)}>Next creator</button>}
+      </section>
       <Segments label="Language" value={lang} onChange={setLang} items={(["All", ...LANGUAGES] as const).map((l) => [l, l] as const)} />
-      <section className="card fill">
+      <section className="stage">
+        <p className="pill">Sample creator, no video yet</p>
+        <BigScreen live={m.link === "live" && m.running} moment={moment} />
+        <p className="stage-score num">{v.batting.name} {v.summary.runs}/{v.summary.wickets}</p>
+      </section>
+      <section className="card poll">
+        <h2>Audience choice poll</h2>
+        <p className="quiet">Who are you backing?</p>
+        {m.vote?.choice ? <SupportBar votes={m.vote.votes} /> : <button type="button" className="text-btn" onClick={() => goTo("vote")}>Vote to see the totals</button>}
+      </section>
+      <section className="card others">
         <h2>Creators <small>Sample profiles</small></h2>
         <Pages key={lang}>
-          <ul className="creators">
-            {creators.filter((c) => lang === "All" || c.lang === lang).map((c) => (
-              <li key={c.id} data-row>
-                <span className="badge big" style={{ background: c.backs ? teams[c.backs].colour : "#5d6b73" }} aria-hidden>{c.name[0]}</span>
-                <p><b>{c.name}</b><span className="quiet">{c.lang}{c.backs ? `, backs ${teams[c.backs].name}` : ""}. {c.about}</span></p>
-                <div>
-                  <Button size="small" onClick={() => setRoom(c.id)}>Open room</Button>
-                  <Button size="small" variant="secondary" aria-pressed={following.includes(c.id)} onClick={() => follow(c.id)}>{following.includes(c.id) ? "Following" : "Follow"}</Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ul>{list.map((x) => <li key={x.id} data-row><button type="button" aria-pressed={x.id === c.id} onClick={() => setPicked(x.id)}><b>{x.name}</b><span>{x.lang}. {x.about}</span></button></li>)}</ul>
         </Pages>
       </section>
-    </>
+      <section className="card honour">
+        <p className="label">Supporter recognition</p>
+        <b>{leader ? `${leader.name} leads tonight` : "Nobody leads yet"}</b>
+        <span>{leader ? `${leader.points} prediction points` : "Predict an over to get on the board"}</span>
+      </section>
+      <button type="button" className="cta navy" onClick={() => setWide(!wide)}>{wide ? "Leave the room" : "Join Creator Room"}</button>
+    </div>
   );
 }
 
 // ---------- the moment ----------
-function Line({ points }: { points: number[] }) {
+function Line({ points, at }: { points: number[]; at: number }) {
   const top = Math.max(...points, 1);
-  const xy = points.map((p, i) => `${(i / Math.max(points.length - 1, 1)) * 300},${90 - (p / top) * 80}`);
+  const x = (i: number) => (i / Math.max(points.length - 1, 1)) * 100;
+  const y = (p: number) => 95 - (p / top) * 85;
+  const xy = points.map((p, i) => `${x(i)},${y(p)}`);
   return (
-    <svg className="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label={`Runs after each over, up to ${points.at(-1)}`}>
-      <path d={`M0,100 L${xy.join(" L")} L300,100Z`} className="area" />
-      <polyline points={xy.join(" ")} />
-    </svg>
+    <div className="chart-box">
+      <div className="plot">
+        <svg className="chart" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Runs after each over, up to ${points.at(-1)}`}>
+          <path d={`M0,100 L${xy.join(" L")} L100,100Z`} className="area" />
+          <polyline points={xy.join(" ")} />
+        </svg>
+        <i className="mark" aria-hidden style={{ left: `${x(at)}%`, top: `${y(points[at])}%` }} />
+      </div>
+      <p className="axis num" aria-hidden><span>Over 1</span><span>{Math.ceil(points.length / 2)}</span><span>{points.length}</span></p>
+    </div>
   );
 }
 
@@ -180,34 +206,40 @@ export function Moment({ replay }: { replay: (kind: Kind) => void }) {
   const v = read(balls);
   const at = v.balls.findLastIndex((b) => momentOf(b));
   const ball = v.balls[at];
-  if (!ball) return <section className="card fill"><h2>No big moment yet</h2><p className="quiet">The first four, six or wicket of this innings will show up here.</p></section>;
+  if (!ball) return <section className="card fill empty-moment"><h2>No big moment yet</h2><p className="quiet">The first four, six or wicket of this innings will show up here.</p></section>;
   const kind = momentOf(ball)!;
   const title = kind === "out" ? `${ball.striker} is out` : `${ball.striker} hits a ${kind}`;
   let total = 0;
   const worm = byOver(v.balls).map((o) => (total += o.reduce((n, b) => n + b.runs, 0)));
   const recent = v.balls.filter((b) => b.over > ball.over - 3 && ["four", "six"].includes(momentOf(b) ?? "")).length;
-  const rate = (end: number) => {
-    const s = summarize(v.balls.slice(0, end), v.batting.order, v.target);
-    return s.need && s.ballsLeft ? runRate(s.need, s.ballsLeft).toFixed(1) : undefined;
-  };
-  const [before, after] = [rate(at), rate(at + 1)];
+  const after = summarize(v.balls.slice(0, at + 1), v.batting.order, v.target);
+  const before = summarize(v.balls.slice(0, at), v.batting.order, v.target);
+  const rate = (s: typeof after) => (v.target ? (s.need && s.ballsLeft ? runRate(s.need, s.ballsLeft).toFixed(1) : "0") : s.legal ? runRate(s.runs, s.legal).toFixed(1) : "0");
+  const stats = [
+    ["Fours and sixes, last 3 overs", String(recent)],
+    [v.target ? "Runs needed per over" : "Scoring rate", `${rate(before)} to ${rate(after)}`],
+    ["Score after this ball", `${ball.score.runs}/${ball.score.wickets}`],
+  ];
   return (
     <div className="moment">
       <section className={`moment-hero ${kind}`}>
         <span className="pill">Over {ball.over}, ball {ball.ball}</span>
-        <h1>{title}</h1>
-        <p>{ball.commentary}{ball.commentaryBy === "ai" && <small> (AI)</small>}</p>
+        <div>
+          <h1>{title}</h1>
+          <p>{ball.commentary}{ball.commentaryBy === "ai" && <small> (AI)</small>}</p>
+          <button type="button" className="replay" onClick={() => replay(kind)}>▶ Replay this moment</button>
+        </div>
       </section>
-      <section className="card">
+      <section className="card worm">
         <h2>Runs, over by over</h2>
-        <Line points={worm} />
-        <dl>
-          <div><dt>Fours and sixes in the last 3 overs</dt><dd className="num">{recent}</dd></div>
-          {before && after && <div><dt>Runs needed per over</dt><dd className="num">{before} to {after}</dd></div>}
-          <div><dt>Score after this ball</dt><dd className="num">{ball.score.runs}/{ball.score.wickets}</dd></div>
-        </dl>
+        <p className="big num">{v.batting.code} {v.summary.runs}</p>
+        <Line points={worm} at={Math.min(ball.over - 1, worm.length - 1)} />
       </section>
-      <button className="cta" onClick={() => replay(kind)}>Replay this moment</button>
+      <dl className="stats">{stats.map(([name, n]) => <div key={name} className="card"><dt>{name}</dt><dd className="num">{n}</dd></div>)}</dl>
+      <section className="why">
+        <b>Why it matters</b>
+        <p>{kind === "out" ? `${v.batting.name} lost a wicket, ${after.wickets} down now.` : `The ${kind} took ${v.batting.name} to ${ball.score.runs}${v.target && after.need ? `, with ${after.need} still to get from ${after.ballsLeft} balls` : ""}.`}</p>
+      </section>
     </div>
   );
 }
@@ -240,6 +272,8 @@ export function Recap() {
   const v = read(balls);
   const [line, setLine] = useState(() => (typeof localStorage !== "undefined" && localStorage.getItem("krikbuzz-line")) || "I was there for every ball.");
   const [said, setSaid] = useState("");
+  const [off, setOff] = useState<string[]>([]);
+  const on = (k: string) => !off.includes(k);
   const facts: [string, number][] = [
     ["Votes cast", vote?.choice ? 1 : 0],
     ["Predictions right", mine.filter((p) => p.points === 10).length],
@@ -247,7 +281,7 @@ export function Recap() {
     ["Recent messages", chat.filter((c) => c.userId === me?.id).length],
   ];
   const score = `${v.batting.name} ${v.summary.runs}/${v.summary.wickets}`;
-  const text = `I was there. ${score} against ${v.bowling.name}. "${line}" (Krikbuzz, simulated match)`;
+  const text = ["I was there.", on("Match score") && `${score} against ${v.bowling.name}.`, on("My numbers") && facts.map(([n, c]) => `${n}: ${c}`).join(", "), on("Fan line") && `"${line}"`, "(Krikbuzz, simulated match)"].filter(Boolean).join(" ");
   const share = async () => {
     try {
       if (navigator.share) await navigator.share({ text });
@@ -271,10 +305,12 @@ export function Recap() {
       g.fillText(t, 80, y, 920);
     };
     write("I was there.", 220, 110);
-    write(score, 420, 80);
-    write(`against ${v.bowling.name}`, 500, 44);
-    facts.forEach(([name, n], i) => write(`${name}: ${n}`, 660 + i * 90, 52));
-    write(`"${line}"`, 1100, 46);
+    if (on("Match score")) {
+      write(score, 420, 80);
+      write(`against ${v.bowling.name}`, 500, 44);
+    }
+    if (on("My numbers")) facts.forEach(([name, n], i) => write(`${name}: ${n}`, 660 + i * 90, 52));
+    if (on("Fan line")) write(`"${line}"`, 1100, 46);
     write("Krikbuzz, simulated match", 1270, 34);
     c.toBlob((b) => b && download(b, "krikbuzz-recap.png"));
   };
@@ -283,15 +319,20 @@ export function Recap() {
       <section className="recap-card">
         <p className="quiet">My match recap</p>
         <h1>I was there.</h1>
-        <p className="sc-score num">{v.summary.runs}/{v.summary.wickets}</p>
         <p>{v.batting.name} v {v.bowling.name}</p>
+        <p className="sc-score num">{v.summary.runs}/{v.summary.wickets}</p>
         <dl>{facts.map(([name, n]) => <div key={name}><dt>{name}</dt><dd className="num">{n}</dd></div>)}</dl>
+        <ul className="moments">{v.balls.filter((b) => momentOf(b)).slice(-3).map((b) => <li key={b.seq}><span className="num">{b.over - 1}.{b.ball}</span> {momentOf(b) === "out" ? `${b.striker} out` : `${b.striker} hit a ${momentOf(b)}`}</li>)}</ul>
+        <label className="fan-line"><b>Your fan line</b><input value={line} maxLength={70} onChange={(e) => { setLine(e.target.value); localStorage.setItem("krikbuzz-line", e.target.value); }} /></label>
       </section>
-      <section className="card">
-        <label><b>Your fan line</b><input value={line} maxLength={70} onChange={(e) => { setLine(e.target.value); localStorage.setItem("krikbuzz-line", e.target.value); }} /></label>
+      <section className="card share">
+        <h2>Private by default. You choose what to share.</h2>
+        <div className="picks">
+          {["Match score", "My numbers", "Fan line"].map((k) => <label key={k}><input type="checkbox" checked={on(k)} onChange={() => setOff(on(k) ? [...off, k] : off.filter((x) => x !== k))} />{k}</label>)}
+        </div>
         <button className="cta" onClick={() => void share()}>Share my recap</button>
-        <Button size="large" variant="secondary" onClick={save}>Save as picture</Button>
-        <p className="quiet" role="status">{said || "Private until you share it."}</p>
+        <button type="button" className="ghost" onClick={save}>Save as picture</button>
+        <p className="quiet" role="status">{said || "Nothing leaves this device until you share it."}</p>
       </section>
     </div>
   );
