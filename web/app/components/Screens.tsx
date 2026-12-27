@@ -77,12 +77,12 @@ export function Table() {
 }
 
 // ---------- vote and predict ----------
-function FanVote() {
+function FanVote({ closed }: { closed?: boolean }) {
   const { vote, link } = useLive();
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const asking = !vote?.choice || changing;
+  const asking = !closed && (!vote?.choice || changing);
   const choose = async (team: TeamCode) => {
     setBusy(true);
     setError("");
@@ -91,7 +91,7 @@ function FanVote() {
   };
   return (
     <section className="card fan-vote">
-      <h2>Who are you backing?</h2>
+      <h2>{closed ? "Voting has closed. Fan support, final" : "Who are you backing?"}</h2>
       <div className="faces">
         {Object.values(teams).map((t) => (
           <button key={t.code} type="button" aria-pressed={vote?.choice === t.code} disabled={!vote || busy || link !== "live" || !asking} onClick={() => void choose(t.code as TeamCode)}>
@@ -100,19 +100,19 @@ function FanVote() {
         ))}
       </div>
       {asking ? <p className="quiet note">Totals show after you vote, so nobody is swayed. One vote per device.</p>
-        : <><SupportBar votes={vote!.votes} /><button type="button" className="text-btn" onClick={() => setChanging(true)}>Change my vote</button></>}
+        : vote && <><SupportBar votes={vote.votes} />{!closed && <button type="button" className="text-btn" onClick={() => setChanging(true)}>Change my vote</button>}</>}
       {error && <p role="alert" className="notice bad">{error}</p>}
     </section>
   );
 }
 
-export function VoteScreen({ signIn }: { signIn: () => void }) {
+export function VoteScreen({ signIn, closed }: { signIn: () => void; closed?: boolean }) {
   const [part, setPart] = useState<"vote" | "predict">("vote");
   return (
     <>
       <Segments className="phone-only" label="Vote or predict" value={part} onChange={setPart} items={[["vote", "Fan vote"], ["predict", "Next over"]]} />
       <div className="vote-screen">
-        <div className={part === "vote" ? "" : "wide-only"}><FanVote /></div>
+        <div className={part === "vote" ? "" : "wide-only"}><FanVote closed={closed} /></div>
         <div className={`predict ${part === "predict" ? "" : "wide-only"}`}><Predict signIn={signIn} /></div>
       </div>
     </>
@@ -196,7 +196,7 @@ export function Moment({ replay }: { replay: (kind: Kind) => void }) {
       <section className={`moment-hero ${kind}`}>
         <span className="pill">Over {ball.over}, ball {ball.ball}</span>
         <h1>{title}</h1>
-        <p>{ball.commentary}</p>
+        <p>{ball.commentary}{ball.commentaryBy === "ai" && <small> (AI)</small>}</p>
       </section>
       <section className="card">
         <h2>Runs, over by over</h2>

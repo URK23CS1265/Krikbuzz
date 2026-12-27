@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
+import { Modal } from "@openuidev/react-ui/Modal";
 import { oversText, runRate } from "@/lib/cricket";
 import { caughtUp, react, read, useLive, useMoment, type Emoji, type State, type View } from "@/lib/live";
 import { usePrefs } from "@/lib/prefs";
@@ -9,10 +10,10 @@ import { useSession } from "@/lib/session";
 import { useWords } from "@/lib/words";
 import { Dialogs, Welcome, type Dialog } from "./Account";
 import { OverBalls } from "./cricket";
-import { Ask, Chat, type Asked } from "./Fans";
+import { Ask, bucketText, Chat, type Asked } from "./Fans";
 import { BigScreen, FloatButton, Lane, Takeover } from "./Game";
 import { goTo, useView } from "./Menu";
-import { Segments } from "./Pages";
+import { Pages, Segments } from "./Pages";
 import { Scorecard } from "./Scorecard";
 import { Creators, Me, Moment, Recap, Schedule, Table, VoteScreen } from "./Screens";
 
@@ -121,12 +122,29 @@ export function Reactions({ m }: { m: State }) {
   );
 }
 
+/** The words for the latest ball, or how the over just went. */
+function Commentary({ m, v }: { m: State; v: View }) {
+  const w = useWords();
+  const last = m.balls.at(-1);
+  if (!last) return null;
+  const o = m.overDone;
+  const mine = o && m.mine.find((p) => p.run === o.run && p.innings === o.innings && p.over === o.over);
+  return (
+    <p className="commentary" aria-live="off">
+      {m.lastResult && v.innings === 1 && v.summary.legal < 6 ? <><b>{m.lastResult}.</b> The next match has started.</>
+        : o && m.event - o.event < 2 ? <><b>{w.over(o.over)}: {w.sum(o.runs, o.wickets)}.</b> {mine?.points != null && `${w.yourPick}: ${bucketText(w, mine.bucket)}, +${mine.points}`}</>
+        : <>{last.commentary}{last.commentaryBy === "ai" && <small title="Written by AI from this ball's record">AI</small>}</>}
+    </p>
+  );
+}
+
 function ThisOver({ m, v }: { m: State; v: View }) {
   const w = useWords();
   const s = v.summary;
   return (
     <section className={`card over-card ${m.balls.length ? "" : "invisible"}`}>
       <div className="over-line"><h2>{w.thisOver}</h2><OverBalls balls={s.thisOver} fresh={m.event ? m.balls.at(-1)?.seq : undefined} /></div>
+      <Commentary m={m} v={v} />
       <dl>
         {[s.striker, s.nonStriker].map((b, i) => <div key={b.name}><dt>{b.name}{i === 0 ? " *" : ""}</dt><dd className="num">{b.runs} ({b.balls})</dd></div>)}
         {s.bowler && <div><dt>{s.bowler.name} bowling</dt><dd className="num">{s.bowler.wickets}/{s.bowler.runs}</dd></div>}
@@ -175,8 +193,11 @@ export function FanApp() {
   const [part, setPart] = useState<"match" | "schedule" | "table">("match");
   const [replay, setReplay] = useState<{ kind: "four" | "six" | "out"; id: number }>();
   const [dismissed, setDismissed] = useState(false);
+  const [lost, setLost] = useState(false);
   const [toss, setToss] = useState(true);
   const v = read(m.balls);
+  const [outs, setOuts] = useState(false);
+  const fallen = v.summary.batters.filter((b) => b.out);
   const last = m.balls.at(-1);
   const signIn = () => setDialog("account");
 
@@ -185,9 +206,17 @@ export function FanApp() {
     const t = setTimeout(() => setToss(false), 5000);
     return () => clearTimeout(t);
   }, [prefs.welcomed]);
+  // A short blip or a deploy should not flash a full-screen warning, and retries must not flicker it.
+  const down = m.link !== "live";
   useEffect(() => {
-    if (m.link === "live") setDismissed(false);
-  }, [m.link]);
+    if (!down) {
+      setLost(false);
+      setDismissed(false);
+      return;
+    }
+    const t = setTimeout(() => setLost(true), 2500);
+    return () => clearTimeout(t);
+  }, [down]);
   // A wicket, four or six while the app is in the background, for fans who asked to be told.
   useEffect(() => {
     if (!moment || !last || !document.hidden || localStorage.getItem("krikbuzz-notify") !== "on" || window.Notification?.permission !== "granted") return;
@@ -212,6 +241,7 @@ export function FanApp() {
       {([["live", "Room"], ["scorecard", "History"], ["ask", "Ask"], ["moment", "Moment"]] as const).map(([id, text]) => (
         <button key={id} type="button" aria-current={(view === "chat" ? "live" : view) === id ? "page" : undefined} onClick={() => goTo(id)}>{text}</button>
       ))}
+      <button type="button" onClick={() => setOuts(true)}>Wickets</button>
     </div>
   );
 
@@ -269,13 +299,20 @@ export function FanApp() {
         {tab === "me" && (view === "recap" ? <Recap /> : <>{header(me ? me.name : "You", "Your account")}<Me open={setDialog} /></>)}
       </main>
 
-      {playing && last && (
+      {playing && last && (tab === "today" || tab === "live") && (
         <Takeover key={playing.id} kind={playing.kind}>
           <p>{replay ? "Replay" : `${last.striker}, ${playing.kind === "out" ? w.out.toLowerCase() : w.runsOnly(last.runs)}`}</p>
           <p className="total num">{last.score.runs}<i>/</i>{last.score.wickets}</p>
         </Takeover>
       )}
-      {m.link === "offline" && !dismissed && last && <Offline v={v} close={() => setDismissed(true)} />}
+      {lost && !dismissed && last && <Offline v={v} close={() => setDismissed(true)} />}
+      <Modal title={`Wickets: ${v.batting.name}`} size="sm" open={outs} onOpenChange={setOuts}>
+        {fallen.length === 0 ? <p>No wickets yet.</p> : (
+          <Pages>
+            <ul>{fallen.map((b) => <li key={b.name} data-row className="row"><span><b>{b.name}</b> {b.out}</span><span className="num">{b.runs} ({b.balls})</span></li>)}</ul>
+          </Pages>
+        )}
+      </Modal>
       {dialogs}
     </div>
   );
