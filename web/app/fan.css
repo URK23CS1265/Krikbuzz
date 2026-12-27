@@ -581,6 +581,13 @@
   .app .board-card:has(.pages) .standings { flex: 1; min-height: 0; }
   @media (max-height: 759px) and (max-width: 39.99rem) { .app .overs-chart { display: none; } }
   @media not (min-width: 40rem) { .app .note, .app .predict .hint { display: none; } }
+  /* A small phone shows one half of Vote at a time, so that half takes the screen. */
+  @media (max-height: 700px) and (max-width: 39.99rem) {
+    .app .vote-screen[data-part="vote"] > .fan-vote, .app .vote-screen[data-part="vote"] .faces { flex: 1; }
+    .app .vote-screen[data-part="vote"] .faces button { height: auto; max-height: 360px; }
+    .app .vote-screen[data-part="vote"] .badge.big { width: 80px; height: 80px; font-size: 22px; }
+    .app .vote-screen[data-part="predict"] > .overs-chart { display: flex; flex: 1; min-height: 0; }
+  }
   @media (min-height: 760px) { .app .moments { display: grid; gap: 4px; font-size: 14px; } .app .moments li { display: flex; gap: 12px; padding: 4px 0; border-top: 1px solid #ffffff26; } }
   @media (min-width: 40rem) and (orientation: portrait) {
     .app .faces button { height: clamp(140px, 17vh, 200px); }

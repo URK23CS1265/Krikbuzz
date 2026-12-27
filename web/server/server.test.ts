@@ -337,7 +337,7 @@ test("reactions are counted and shown to the room with the number watching", asy
 
 test("bad requests get a 4xx, a bad live connection is closed, and names are checked", async () => {
   assert.equal((await call("GET", "/matches/%E0%A4%A")).status, 400);
-  for (const name of ["Match admin", "www.bet365.com", "you bastard", "\u200B\u200B", "\u202Eevil", "a\u0000b"]) {
+  for (const name of ["Match admin", "www.bet365.com", "you bastard", "\u200B\u200B", "\u202Eevil", "a\u0000b", "Ad\u200Bmin"]) {
     assert.equal((await call("POST", "/auth/signup", { email: "bad-name@test.dev", password: "password-1", name })).status, 400, JSON.stringify(name));
   }
   const nul = await fan("nul");

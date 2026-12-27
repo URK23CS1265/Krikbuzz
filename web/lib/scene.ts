@@ -87,22 +87,25 @@ export function drawRetro(c: Ctx, W: number, H: number, kind?: Moment, ms = 0, c
     }
     const u = clamp(s / 1.1);
     if (kind === "four") return [mix(-W * 0.05, W * 1.1, u), H * 0.84 - Math.abs(Math.sin(u * 9.4)) * H * 0.2 * (1 - u), H * 0.1];
-    return [mix(-W * 0.05, W * 1.1, u), H * 0.9 - Math.sin(u * 2.3) * H * 0.8, H * mix(0.07, 0.24, u)];
+    return [mix(-W * 0.05, W * 1.1, u), H * 0.9 - Math.sin(u * 2.3) * H * (clear ? 0.6 : 0.8), H * mix(0.07, 0.24, u)];
   };
   if (kind === "out" ? t < hit : t < 1.1) {
     for (let k = 8; k >= 0; k--) {
       const s = t - k * 0.025;
       if (s < 0) continue;
       const [x, y, r] = at(s);
+      // Over a stream there is no background to hide the canvas edge, so the ball fades out before reaching it.
+      const fade = clear ? clamp((Math.min(x, W - x) - r) / (H * 0.3)) : 1;
+      c.globalAlpha = fade;
       if (!k) ball(c, x, y, r, t);
       else {
-        c.globalAlpha = 0.3 * (1 - k / 9);
+        c.globalAlpha = 0.3 * (1 - k / 9) * fade;
         c.fillStyle = "#ffffff";
         c.beginPath();
         c.arc(x, y, r * (1 - k / 12), 0, 7);
         c.fill();
-        c.globalAlpha = 1;
       }
+      c.globalAlpha = 1;
     }
   }
   if (t < hit + 0.1) return;

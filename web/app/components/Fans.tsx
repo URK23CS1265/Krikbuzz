@@ -114,7 +114,7 @@ export function Chat({ signIn }: Props) {
         <Pages end>
           <ol className="chat" aria-live="polite">
             {[
-              ...read(balls).balls.slice(-30).map((b) => ({ at: b.at, ball: b, msg: undefined })),
+              ...read(balls).balls.map((b) => ({ at: b.at, ball: b, msg: undefined })),
               ...chat.map((msg) => ({ at: msg.at, ball: undefined, msg })),
             ].sort((a, b) => a.at.localeCompare(b.at)).map(({ ball: b, msg: m }) => b ? (
               <li key={`ball-${b.seq}`} data-row className="call">

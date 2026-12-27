@@ -31,6 +31,7 @@ export function Pages({ children, end }: { children: React.ReactNode; end?: bool
       let last = all ? rows.length - 1 : count(first, 1);
       if (last === rows.length - 1 && !all) first = Math.min(first, count(last, -1)); // no half-empty last page
       if (!rows.length) [first, last] = [0, -1];
+      if (end && from !== undefined && last === rows.length - 1) setFrom(undefined); // back at the newest: follow it again
       rows.forEach((r, i) => (r.hidden = i < first || i > last));
       const next = { first, last, count: rows.length, back: first ? count(first - 1, -1) : 0 };
       setShown((s) => (s.first === next.first && s.last === next.last && s.count === next.count && s.back === next.back ? s : next));
