@@ -612,3 +612,10 @@
   .app[lang="ta"] :is(.signal, .sc-score) { white-space: normal; }
   @media not (min-width: 40rem) { .app[lang="ta"] .day { display: none; } .app[lang="ta"] .scorecard.big .sc-score { font-size: 44px; } }
 }
+
+@layer utilities {
+  .app .composer span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .app .panel { overflow-wrap: anywhere; }
+  .app .room > *, .app .room-score > * { min-width: 0; }
+  @media not (min-width: 40rem) { .app .matchday > .link { padding-block: 0; line-height: 1.2; gap: 0; } .app .matchday .link:nth-of-type(n+3) span, .app[lang="ta"] .matchday .link span { display: none; } }
+}
