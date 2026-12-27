@@ -34,6 +34,7 @@ export class Match {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private bowling: Promise<unknown> = Promise.resolve();
   running = false;
+  private starts = 0; // a pause and start during a slow ball must not leave two timers bowling
   // shortcut: reaction counts live in memory and restart with the server; store them if they must survive a deploy.
   private reactions: Record<Emoji, number> = { heart: 0, clap: 0, fire: 0, cheer: 0 };
   private telling: ReturnType<typeof setTimeout> | undefined;
@@ -59,11 +60,12 @@ export class Match {
   start() {
     if (this.running) return;
     this.running = true;
+    const mine = ++this.starts;
     this.send({ type: "status", running: true });
     // shortcut: one server bowls. Running several needs a lock (pg_advisory_lock) and Redis to pass balls between them.
     const tick = () => {
       const due = Date.now() + this.everyMs;
-      this.timer = setTimeout(() => void this.bowl().catch((e) => console.error("ball not stored:", e.message)).finally(() => this.running && tick()), Math.max(due - Date.now(), 0));
+      this.timer = setTimeout(() => void this.bowl().catch((e) => console.error("ball not stored:", e.message)).finally(() => this.running && mine === this.starts && tick()), Math.max(due - Date.now(), 0));
     };
     void this.bowl().catch((e) => console.error("ball not stored:", e.message));
     tick();
@@ -73,7 +75,7 @@ export class Match {
     this.running = false;
     clearTimeout(this.timer);
     await this.bowling.catch(() => {});
-    this.send({ type: "status", running: false });
+    if (!this.running) this.send({ type: "status", running: false });
   }
 
   /** Stores the next ball, then tells everyone. One at a time, so sequence numbers have no gaps. */

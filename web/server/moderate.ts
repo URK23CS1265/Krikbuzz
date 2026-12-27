@@ -8,6 +8,11 @@ const TAMIL = /(தேவிடியா|புண்ட|ஓத்தா|கூ�
 // Threats at a person. "Bumrah killed him" is cricket and must pass.
 const THREAT = /\b(i('| wi)?ll|gonna|going to|should)\s+(kill|murder|stab|rape|burn)\s+(you|u|your|ur)\b|\b(kill|hang) yourself\b|\bkys\b/i;
 
+// A name shows in chat and on the leaderboard, so it can't be blank to the eye, reorder text or pose as the app.
+const HIDDEN = /[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
+const RESERVED = /\b(admin|moderator|official|commentary|krikbuzz)\b/i;
+export const allowedName = (name: string) => /[\p{L}\p{N}]/u.test(name) && !HIDDEN.test(name) && !RESERVED.test(name) && !rules(name);
+
 export function rules(text: string): string | undefined {
   // f.u.c.k and f u c k read as one word
   const joined = text.replace(/\b(\w)[\s.*_-]+(?=\w\b)/g, "$1");

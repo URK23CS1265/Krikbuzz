@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import type { AddressInfo } from "node:net";
+import net, { type AddressInfo } from "node:net";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import WebSocket from "ws";
@@ -334,3 +334,39 @@ test("reactions are counted and shown to the room with the number watching", asy
   await room.until(() => room.all.some((m) => m.type === "room" && (m.reactions as { fire: number }).fire >= 1 && (m.watching as number) >= 1));
   room.socket.close();
 });
+
+test("bad requests get a 4xx, a bad live connection is closed, and names are checked", async () => {
+  assert.equal((await call("GET", "/matches/%E0%A4%A")).status, 400);
+  for (const name of ["Match admin", "www.bet365.com", "you bastard", "\u200B\u200B", "\u202Eevil", "a\u0000b"]) {
+    assert.equal((await call("POST", "/auth/signup", { email: "bad-name@test.dev", password: "password-1", name })).status, 400, JSON.stringify(name));
+  }
+  const nul = await fan("nul");
+  assert.equal((await call("POST", "/matches/demo/chat", { text: "hi\u0000" }, nul.token)).status, 400);
+  const [host, port] = base.split(":");
+  await new Promise<void>((done, fail) => {
+    const s = net.connect(Number(port), host, () => s.write("GET // HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"));
+    s.on("error", () => {});
+    s.on("close", () => done());
+    setTimeout(() => fail(new Error("left open")), 2000).unref();
+  });
+  assert.equal((await call("GET", "/health")).status, 200);
+});
+
+test("pausing and starting during a slow ball leaves one timer", async () => {
+  const slow: Db = { ...db, tx: async (fn) => (await new Promise((r) => setTimeout(r, 100)), db.tx(fn)) };
+  const m = new Match("demo", slow, undefined, 150);
+  await m.load();
+  m.start();
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 160)); // a ball is being stored
+    const stopped = m.stop();
+    m.start();
+    await stopped;
+  }
+  const from = await storedSeq();
+  await new Promise((r) => setTimeout(r, 1500));
+  const bowled = (await storedSeq()) - from;
+  await m.stop(); // before the check, so a failure can't leave the timers running
+  assert.ok(bowled <= 7, `two timers are bowling: ${bowled} balls`);
+});
+const storedSeq = async () => (await db.query<{ last_seq: number }>("select last_seq from matches where id = 'demo'"))[0].last_seq;

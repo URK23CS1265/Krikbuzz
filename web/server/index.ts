@@ -29,7 +29,8 @@ await site.prepare();
 const { server, close } = await createApp({
   db,
   ai,
-  everyMs: Math.min(Number(process.env.BALL_EVERY_MS ?? 2500), 2900), // never slower than one ball every 3 seconds
+  // Never slower than one ball every 3 seconds; an empty or mistyped setting must not bowl nonstop.
+  everyMs: Math.max(Math.min(Number(process.env.BALL_EVERY_MS) || 2500, 2900), 500),
   admin: ADMIN_EMAIL && ADMIN_PASSWORD ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } : undefined,
   pages: site.getRequestHandler(),
 });

@@ -10,7 +10,7 @@ import { endSession, login, seedAdmin, signup, startSession, userOf, type User }
 import type { Db } from "./db.ts";
 import { teams } from "../lib/match.ts";
 import { BUCKETS, EMOJI, Match, PredictionClosed, PredictionTaken } from "./match.ts";
-import { rules } from "./moderate.ts";
+import { allowedName, rules } from "./moderate.ts";
 
 export type Options = {
   db: Db;
@@ -47,10 +47,10 @@ function limiter(max: number, ms: number) {
 }
 
 const email = z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a valid email address."));
-const Signup = z.object({ email, password: z.string().min(8, "Use at least 8 characters for the password.").max(200), name: z.string().trim().min(1, "Enter your name.").max(40) });
+const Signup = z.object({ email, password: z.string().min(8, "Use at least 8 characters for the password.").max(200), name: z.string().trim().min(1, "Enter your name.").max(40).refine(allowedName, "That name isn't allowed. Choose another.") });
 const Login = z.object({ email, password: z.string().min(1).max(200) });
 const Prediction = z.object({ innings: z.number().int().min(1).max(2), over: z.number().int().min(1).max(20), bucket: z.enum(BUCKETS) });
-const Text = z.object({ text: z.string().trim().min(1, "Type a message first.").max(300, "Keep it under 300 characters.") });
+const Text = z.object({ text: z.string().trim().min(1, "Type a message first.").max(300, "Keep it under 300 characters.").refine((t) => !t.includes("\0"), "That message has a character that can't be sent.") });
 const Question = z.object({ question: z.string().trim().min(1, "Type a question first.").max(300, "Keep it under 300 characters.") });
 
 function read<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
@@ -209,17 +209,25 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
   });
   app.use("/api", api);
   app.use("/api", (e: Error & { status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
-    const status = e instanceof Fail ? e.status : e.type === "entity.parse.failed" ? 400 : e.type === "entity.too.large" ? 413 : 500;
+    // Express marks a request it could not read (bad address, encoding or JSON) with a 4xx status of its own.
+    const status = e.status && e.status >= 400 && e.status < 500 ? e.status : 500;
     if (status === 500) console.error(e);
-    res.status(status).json({ error: e instanceof Fail ? e.message : status === 400 ? "Send valid JSON." : status === 413 ? "That is too large." : "Something went wrong on our side. Try again." });
+    res.status(status).json({ error: e instanceof Fail ? e.message : status === 500 ? "Something went wrong on our side. Try again." : e.type === "entity.parse.failed" ? "Send valid JSON." : status === 413 ? "That is too large." : "That request could not be read." });
   });
   if (o.pages) app.use((req, res) => void o.pages!(req, res));
 
   const server = createServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   server.on("upgrade", (req, socket, head) => {
-    const url = new URL(req.url ?? "/", "http://x");
-    if (url.pathname !== "/ws") return o.pages ? undefined : void socket.destroy();
+    socket.on("error", () => socket.destroy()); // a phone that hangs up mid-handshake
+    let url: URL;
+    try {
+      url = new URL(req.url ?? "/", "http://x");
+    } catch {
+      return void socket.destroy(); // for example "//"
+    }
+    // Only Next's live reload, in development, uses any other address; left open it would hang for ever.
+    if (url.pathname !== "/ws") return o.pages && process.env.NODE_ENV !== "production" ? undefined : void socket.destroy();
     const m = matches.get(url.searchParams.get("matchId") ?? "");
     const since = Since.safeParse(url.searchParams.get("since") ?? m?.runStart ?? 0);
     if (!m || !since.success) return void socket.end(`HTTP/1.1 ${m ? "400 Bad Request" : "404 Not Found"}\r\nConnection: close\r\n\r\n`);
