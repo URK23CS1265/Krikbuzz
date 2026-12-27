@@ -21,6 +21,8 @@ const SCHEMA = [
     user_id uuid not null references users(id) on delete cascade, match_id text not null references matches(id),
     run int not null, innings int not null, over int not null, bucket int not null check (bucket between 0 and 2),
     points int, actual int, primary key (user_id, match_id, run, innings, over))`,
+  `create table if not exists votes (
+    match_id text not null references matches(id), voter text not null, team text not null, primary key (match_id, voter))`,
   `create table if not exists chat (
     id serial primary key, match_id text not null references matches(id), user_id uuid not null references users(id) on delete cascade,
     text text not null, at timestamptz not null default now())`,

@@ -1,4 +1,5 @@
 // The API and the live socket. Nothing here knows about Next.js, so tests can run it alone.
+import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { WebSocketServer } from "ws";
@@ -7,7 +8,8 @@ import type { Ai } from "./ai.ts";
 import { answer, pickByWords } from "./ask.ts";
 import { endSession, login, seedAdmin, signup, startSession, userOf, type User } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { BUCKETS, Match, PredictionClosed, PredictionTaken } from "./match.ts";
+import { teams } from "../lib/match.ts";
+import { BUCKETS, EMOJI, Match, PredictionClosed, PredictionTaken } from "./match.ts";
 import { rules } from "./moderate.ts";
 
 export type Options = {
@@ -57,6 +59,8 @@ function read<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   return r.data;
 }
 
+const Vote = z.object({ team: z.enum(Object.keys(teams) as [keyof typeof teams, ...(keyof typeof teams)[]], "Pick one of the two teams.") });
+const Reaction = z.object({ emoji: z.enum(EMOJI, "Unknown reaction.") });
 const Since = z.coerce.number().int().min(0).max(2 ** 31 - 1);
 
 export async function createApp(o: Options): Promise<{ server: Server; demo: Match; close: () => Promise<void> }> {
@@ -83,6 +87,8 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
   const chats = limiter(5, 10_000);
   const asks = limiter(10, 60_000);
   const guests = limiter(30, 60_000);
+  const reactions = limiter(60, 10_000);
+  const ballots = limiter(120, 60_000);
 
   const matchOf = (req: Request) => {
     const m = matches.get(String(req.params.id));
@@ -94,6 +100,30 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     if (!who) throw new Fail(401, "Sign in first.");
     return who.user;
   };
+
+  // shortcut: one vote per device, by a random id in a cookie. Clearing cookies allows another; accounts would stop that.
+  const voterOf = (req: Request) => req.get("cookie")?.match(/(?:^|;\s*)krikbuzz_voter=([0-9a-f-]{36})(?:;|$)/)?.[1];
+
+  api.get("/matches/:id/vote", async (req, res) => {
+    const m = matchOf(req);
+    res.json({ choice: await m.voteOf(voterOf(req)), votes: await m.votes() });
+  });
+  api.post("/matches/:id/vote", async (req, res) => {
+    const m = matchOf(req);
+    const { team } = read(Vote, req.body);
+    if (!ballots(req.ip ?? "")) throw new Fail(429, "Too many votes from here. Wait a minute and try again.");
+    const voter = voterOf(req) ?? randomUUID();
+    await m.vote(voter, team);
+    res.cookie("krikbuzz_voter", voter, { httpOnly: true, sameSite: "lax", secure: req.secure, maxAge: 365 * 24 * 3600 * 1000 });
+    res.json({ choice: team, votes: await m.votes() });
+  });
+  api.post("/matches/:id/reactions", (req, res) => {
+    const m = matchOf(req);
+    const { emoji } = read(Reaction, req.body);
+    if (!reactions(req.ip ?? "")) throw new Fail(429, "Slow down a little.");
+    m.react(emoji);
+    res.status(204).end();
+  });
 
   api.get("/health", (_req, res) => void res.json({ status: "ok" }));
 

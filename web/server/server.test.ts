@@ -312,3 +312,25 @@ test("hundreds of simulated matches obey the laws the engine knows", () => {
     assert.ok(s.done && s.wickets <= 10 && s.legal <= 120);
   }
 });
+
+test("votes are one per device, move when changed and reach every screen", async () => {
+  const room = watch();
+  await room.live();
+  const post = (team: string, cookie?: string) => fetch(`http://${base}/api/matches/demo/vote`, { method: "POST", headers: { "content-type": "application/json", ...(cookie && { cookie }) }, body: JSON.stringify({ team }) });
+  const first = await post("VAI");
+  const cookie = first.headers.get("set-cookie")!.split(";")[0];
+  assert.deepEqual((await first.json()).votes, { VAI: 1, MEL: 0 });
+  assert.deepEqual((await (await post("MEL", cookie)).json()).votes, { VAI: 0, MEL: 1 });
+  assert.equal((await post("CSK", cookie)).status, 400);
+  await room.until(() => room.all.some((m) => m.type === "votes"));
+  room.socket.close();
+});
+
+test("reactions are counted and shown to the room with the number watching", async () => {
+  const room = watch();
+  await room.live();
+  assert.equal((await call("POST", "/matches/demo/reactions", { emoji: "fire" })).status, 204);
+  assert.equal((await call("POST", "/matches/demo/reactions", { emoji: "bomb" })).status, 400);
+  await room.until(() => room.all.some((m) => m.type === "room" && (m.reactions as { fire: number }).fire >= 1 && (m.watching as number) >= 1));
+  room.socket.close();
+});

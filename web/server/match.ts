@@ -1,7 +1,7 @@
 // One live match: bowls, stores, settles predictions, and keeps every connected fan in step.
 import type { WebSocket } from "ws";
 import { isLegal, summarize } from "../lib/cricket.ts";
-import { teams } from "../lib/match.ts";
+import { teams, type TeamCode } from "../lib/match.ts";
 import type { Ai } from "./ai.ts";
 import type { Db } from "./db.ts";
 import { ballFacts, nextBall, openOver, position, sides, templateLine, type LiveBall } from "../lib/simulator.ts";
@@ -14,6 +14,9 @@ const MAX_BEHIND = 1_000_000; // bytes waiting for one slow phone before it is c
 type Client = { socket: WebSocket; alive: boolean };
 type Row = { data: LiveBall; commentary: string | null; commentary_by: "ai" | "template" | null };
 const toBall = (r: Row): LiveBall => ({ ...r.data, ...(r.commentary && { commentary: r.commentary, commentaryBy: r.commentary_by ?? "template" }) });
+
+export const EMOJI = ["heart", "clap", "fire", "cheer"] as const;
+export type Emoji = (typeof EMOJI)[number];
 
 export class PredictionClosed extends Error {}
 export class PredictionTaken extends Error {}
@@ -31,6 +34,10 @@ export class Match {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private bowling: Promise<unknown> = Promise.resolve();
   running = false;
+  // shortcut: reaction counts live in memory and restart with the server; store them if they must survive a deploy.
+  private reactions: Record<Emoji, number> = { heart: 0, clap: 0, fire: 0, cheer: 0 };
+  private telling: ReturnType<typeof setTimeout> | undefined;
+  private counting: ReturnType<typeof setTimeout> | undefined;
 
   constructor(id: string, db: Db, ai: Ai | undefined, everyMs: number, random = Math.random) {
     this.id = id;
@@ -166,12 +173,14 @@ export class Match {
     socket.on("pong", () => (client.alive = true));
     socket.on("message", () => {}); // the feed is one way
     socket.on("error", () => socket.terminate());
-    socket.on("close", () => this.clients.delete(client));
+    socket.on("close", () => (this.clients.delete(client), this.tellRoom()));
     try {
       for (const b of await this.since(since)) ballOnce(b);
       held.forEach(ballOnce);
       held = undefined;
       push({ type: "live", lastSeq: this.lastSeq, everyMs: this.everyMs, running: this.running });
+      push(this.room());
+      this.tellRoom();
     } catch {
       socket.close(1011, "replay failed");
     }
@@ -198,6 +207,8 @@ export class Match {
   }
 
   dropAll() {
+    clearTimeout(this.telling);
+    clearTimeout(this.counting);
     for (const c of this.clients) c.socket.close(1012, "restarting");
   }
 
@@ -273,6 +284,45 @@ export class Match {
       if (!above || above.points !== r.points || above.exact !== r.exact || above.attempts !== r.attempts) rank = i + 1;
       return { rank, ...r };
     });
+  }
+
+  // ---------- the room: who is watching, reactions, votes ----------
+  room() {
+    return { type: "room" as const, watching: this.clients.size, reactions: this.reactions };
+  }
+
+  /** Changes are gathered for a moment, so a busy room gets a few messages a second, not one for each tap. */
+  private tellRoom() {
+    this.telling ??= setTimeout(() => {
+      this.telling = undefined;
+      this.send(this.room());
+    }, 400);
+  }
+
+  react(emoji: Emoji) {
+    this.reactions[emoji]++;
+    this.tellRoom();
+  }
+
+  async vote(voter: string, team: TeamCode) {
+    await this.db.query("insert into votes (match_id, voter, team) values ($1, $2, $3) on conflict (match_id, voter) do update set team = $3", [this.id, voter, team]);
+    this.counting ??= setTimeout(async () => {
+      this.counting = undefined;
+      await this.votes().then((votes) => this.send({ type: "votes", votes }), (e) => console.error("votes not sent:", e.message));
+    }, 400);
+  }
+
+  async votes() {
+    const rows = await this.db.query<{ team: TeamCode; n: number }>("select team, count(*)::int as n from votes where match_id = $1 group by team", [this.id]);
+    const totals = Object.fromEntries(Object.keys(teams).map((t) => [t, 0])) as Record<TeamCode, number>;
+    for (const r of rows) totals[r.team] = r.n;
+    return totals;
+  }
+
+  async voteOf(voter: string | undefined) {
+    if (!voter) return null;
+    const [row] = await this.db.query<{ team: TeamCode }>("select team from votes where match_id = $1 and voter = $2", [this.id, voter]);
+    return row?.team ?? null;
   }
 
   // ---------- chat ----------
