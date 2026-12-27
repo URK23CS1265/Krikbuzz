@@ -320,6 +320,7 @@ export function FanApp() {
               <button type="button" className="card link" onClick={() => goTo("recap")}><b>After the game</b><span>Your recap card, ready to share</span></button>
             </div>
             <button className="cta" onClick={() => goTo("live")}>Enter Live Room</button>
+            <button type="button" className="text-btn see-all" onClick={() => setPart("schedule")}>See all matchday →</button>
           </div>
         ))}
 

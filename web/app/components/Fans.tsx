@@ -109,22 +109,21 @@ export function Chat({ signIn }: Props) {
       {chat.length === 0 && balls.length === 0 ? <p className="flex-1 text-quiet">{w.noChat}</p> : (
         <Pages end>
           <ol className="chat" aria-live="polite">
-            {read(balls).balls.slice(-10).map((b) => (
+            {[
+              ...read(balls).balls.slice(-30).map((b) => ({ at: b.at, ball: b, msg: undefined })),
+              ...chat.map((msg) => ({ at: msg.at, ball: undefined, msg })),
+            ].sort((a, b) => a.at.localeCompare(b.at)).map(({ ball: b, msg: m }) => b ? (
               <li key={`ball-${b.seq}`} data-row className="call">
                 <i className={`num ${b.wicket ? "out" : b.runs === 4 || b.runs === 6 ? "big" : ""}`} aria-hidden>{b.wicket ? "W" : b.runs}</i>
-                <p><b>Commentary</b> <time className="num">{b.over - 1}.{b.ball}</time></p>
+                <p><b>Commentary{b.commentaryBy === "ai" && <small> AI</small>}</b> <time className="num">{b.over - 1}.{b.ball}</time></p>
                 <span>{b.commentary ?? `${b.striker}, ${b.runs} off ${b.bowler}.`}</span>
               </li>
+            ) : (
+              <li key={m!.id} data-row className={m!.userId === me?.id ? "mine" : ""}>
+                <p><b>{m!.userId === me?.id ? w.you : m!.name}</b> <time dateTime={m!.at}>{time(m!.at)}</time></p>
+                <span>{m!.text}</span>
+              </li>
             ))}
-            {chat.map((m, i) => {
-              const follows = chat[i - 1]?.userId === m.userId && Date.parse(m.at) - Date.parse(chat[i - 1].at) < 120_000;
-              return (
-                <li key={m.id} data-row className={m.userId === me?.id ? "mine" : ""}>
-                  {!follows && <p><b>{m.userId === me?.id ? w.you : m.name}</b> <time dateTime={m.at}>{time(m.at)}</time></p>}
-                  <span>{m.text}</span>
-                </li>
-              );
-            })}
           </ol>
         </Pages>
       )}

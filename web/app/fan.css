@@ -245,6 +245,23 @@
   .app .link .split { width: 100%; }
 }
 
+@layer utilities {
+  .app .see-all { display: none; }
+  .app .note { padding: 8px 12px; border-radius: 12px; background: #e2efec; }
+  .app .overs-chart { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  .app .overs-chart ol { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; text-align: center; }
+  .app .overs-chart li { min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .app .overs-chart li span { flex: 1; min-height: 0; width: min(100%, 44px); display: flex; align-items: flex-end; }
+  .app .overs-chart li i { width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: var(--teal); }
+  .app .overs-chart small { font-size: 11px; color: var(--quiet); white-space: nowrap; }
+  .app.centred :is(.overs-chart, .board-card) { display: none; }
+  .app .me { grid-auto-rows: auto; grid-template-rows: repeat(4, auto) minmax(0, 1fr); }
+  .app .me .link { min-height: 64px; }
+  @media not (min-width: 40rem) {
+    .app .over-card :is(.commentary, dl) { display: none; }
+  }
+}
+
 /* Shared pieces: the full-screen moment, paging lists, chat, over balls and dialogs. */
 @layer components {
   /* A 4, a 6 or a wicket: the only time the screen is loud. Clicks pass through, so the menu still works. */
@@ -524,4 +541,74 @@
     .app .share p { margin-top: auto; }
   }
   .app .creator-room.wide > .others { display: none; }
+}
+
+/* Only art, charts and the feed stretch. Text cards and choices keep their own height. */
+@layer utilities {
+  .app .fan-vote, .app .predict { flex: none; }
+  .app .faces, .app .buckets { flex: none; }
+  .app .faces button { height: clamp(96px, 16vh, 170px); min-height: 0; }
+  .app .buckets button { height: clamp(64px, 12vh, 150px); min-height: 56px; }
+  .app .board-card { height: auto; }
+  .app .board-card:has(.pages) { height: 190px; }
+  .app .board-card .standings { height: auto; }
+  .app .board-card:has(.pages) .standings { flex: 1; min-height: 0; }
+  @media (max-height: 759px) and (max-width: 39.99rem) { .app .overs-chart { display: none; } }
+  @media not (min-width: 40rem) { .app .note, .app .predict .hint { display: none; } }
+  @media (min-height: 760px) { .app .moments { display: grid; gap: 4px; font-size: 14px; } .app .moments li { display: flex; gap: 12px; padding: 4px 0; border-top: 1px solid #ffffff26; } }
+  @media (min-width: 40rem) and (orientation: portrait) {
+    .app .faces button { height: clamp(140px, 17vh, 200px); }
+    .app .buckets button { height: clamp(110px, 13vh, 160px); }
+  }
+  @media (min-width: 40rem) and (orientation: landscape) and (min-height: 701px) {
+    .app .vote-screen { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+    .app .overs-chart { grid-column: 1 / -1; }
+  }
+  @media (min-width: 40rem) and (max-width: 63.99rem) and (orientation: portrait) and (min-height: 701px) {
+    .app .creator-room { grid-template-rows: minmax(0, 1fr) auto auto auto auto; }
+    .app .creator-room > .stage { grid-area: 1 / 1 / 2 / 3; }
+    .app .creator-room > .switch { grid-area: 2 / 1 / 3 / 3; }
+    .app .creator-room > .who { grid-area: 3 / 1; }
+    .app .creator-room > .poll { grid-area: 3 / 2; }
+    .app .creator-room > .honour { grid-area: 4 / 1 / 5 / 3; }
+    .app .creator-room > .cta { grid-area: 5 / 1 / 6 / 3; }
+    .app .creator-room > .others { display: none; }
+    .app .creator-room .who .next { display: inline-block; }
+    .app .creator-room.wide > .stage { grid-area: 1 / 1 / 5 / 3; }
+  }
+  @media (min-width: 40rem) and (min-height: 701px) {
+    .app .me { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto minmax(0, 1fr); }
+    .app .me > .card.fill { grid-column: 1 / -1; }
+  }
+  @media (min-width: 64rem) and (min-height: 541px) {
+    .app .today > .cta { grid-area: 4 / 1; }
+    .app .see-all { display: block; grid-area: 4 / 3; justify-self: end; }
+  }
+  @media (min-width: 64rem) and (min-height: 701px) {
+    .app .me { grid-template-columns: repeat(4, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  }
+  @media (max-height: 700px) {
+    .app .me > .card.fill { display: none; }
+    .app .me { grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+    .app .recap-card { padding-block: 6px; gap: 2px; }
+  }
+}
+
+@layer utilities {
+  /* Ask: before the first question, the suggestions are the screen. */
+  .app .panel:not(:has(.chat)) > .flex-1 { display: none; }
+  .app .panel:not(:has(.chat)) > .suggested { flex: 1; min-height: 0; margin-block: 8px; grid-auto-rows: minmax(44px, 1fr); }
+  .app .panel:not(:has(.chat)) > .suggested button { font-size: 17px; }
+  .app main.screen-scorecard > :last-child { flex: 1; min-height: 0; }
+  @media (min-width: 64rem) and (min-height: 701px) { .app .picks { flex: 1; min-height: 0; justify-content: space-evenly; } }
+  @media (min-width: 40rem) and (orientation: landscape) and (max-height: 820px) { .app .faces button .badge.big { width: 52px; height: 52px; font-size: 15px; } }
+}
+
+@layer utilities {
+  /* Longer words (Tamil) wrap instead of being cut off. */
+  .app .sc-top, .app .sc-teams, .app .missed { flex-wrap: wrap; }
+  .app .scorecard > *, .app .room-score > * { min-width: 0; max-width: 100%; }
+  .app .scorecard > .signal-lane { max-width: none; }
+  .app[lang="ta"] :is(.signal, .sc-score) { white-space: normal; }
+  @media not (min-width: 40rem) { .app[lang="ta"] .day { display: none; } .app[lang="ta"] .scorecard.big .sc-score { font-size: 44px; } }
 }

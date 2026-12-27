@@ -107,6 +107,21 @@ function FanVote({ closed }: { closed?: boolean }) {
   );
 }
 
+/** What the last overs brought, to help with the next pick. */
+function RunsByOver() {
+  const { balls } = useLive();
+  const overs = byOver(read(balls).balls).map((o, i) => ({ over: i + 1, runs: o.reduce((n, b) => n + b.runs, 0) })).slice(-6);
+  const top = Math.max(...overs.map((o) => o.runs), 1);
+  return (
+    <section className="card overs-chart">
+      <h2>Runs in the last overs</h2>
+      {overs.length === 0 ? <p className="quiet">The first over will show here.</p> : (
+        <ol>{overs.map((o) => <li key={o.over}><b className="num">{o.runs}</b><span><i style={{ height: `${(o.runs / top) * 100}%` }} /></span><small>Over {o.over}</small></li>)}</ol>
+      )}
+    </section>
+  );
+}
+
 export function VoteScreen({ signIn, closed }: { signIn: () => void; closed?: boolean }) {
   const [part, setPart] = useState<"vote" | "predict">("vote");
   const [standings, setStandings] = useState(false);
@@ -117,6 +132,7 @@ export function VoteScreen({ signIn, closed }: { signIn: () => void; closed?: bo
       <div className="vote-screen" data-part={part}>
         <FanVote closed={closed} />
         <Predict p={p} />
+        <RunsByOver />
         <div className="vote-actions">
           <button type="button" className="cta" disabled={!p.open || !!p.pick || !p.choice || p.busy} onClick={() => void p.submit()}>
             {p.pick ? "Prediction locked in" : p.choice ? "Submit prediction" : "Choose a range to predict"}
@@ -261,6 +277,7 @@ export function Me({ open }: { open: (d: Dialog) => void }) {
       <button className="card link" onClick={() => open("settings")}><b>Settings</b><span>Language, your team, animations</span></button>
       <button className="card link" onClick={() => goTo("recap")}><b>My match recap</b><span>Share what you did tonight</span></button>
       <button className="card link" aria-pressed={notify} onClick={() => void toggle()}><b>Match alerts: {notify ? "on" : "off"}</b><span>{refused ? "Your browser didn't allow alerts" : "Fours, sixes and wickets while the app is in the background"}</span></button>
+      <Schedule />
     </div>
   );
 }

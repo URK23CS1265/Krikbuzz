@@ -8,7 +8,7 @@ const fonts = Object.fromEntries(
     .filter(([, v]) => typeof v === "string" && v.includes("Inter"))
     .map(([k, v]) => [k, (v as string).replace(/["']?Inter["']?/, "var(--font-anek)")]),
 );
-const day = createTheme({ ...fonts, background: color.paper, foreground: "#ffffff", textNeutralPrimary: color.ink, interactiveAccentDefault: color.ink, interactiveAccentHover: "#22335c", interactiveAccentPressed: "#0c1529" });
+const day = createTheme({ ...fonts, background: color.paper, foreground: "#ffffff", textNeutralPrimary: color.ink, interactiveAccentDefault: "#0b1e4a", interactiveAccentHover: "#22335c", interactiveAccentPressed: "#0c1529" });
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return <ThemeProvider mode="light" lightTheme={day}>{children}</ThemeProvider>;

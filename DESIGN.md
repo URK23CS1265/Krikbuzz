@@ -12,7 +12,7 @@ A four, six or wicket still takes the whole screen. The CSS is in `web/app/fan.c
 
 ## Phone, tablet and PC
 
-The menu is a bottom bar on phones, a side rail from 640px and a top bar from 1152px. The page never scrolls; long lists
+The menu is a bottom bar on phones, a side rail from 640px and a top bar from 1024px. The page never scrolls; long lists
 turn pages (`web/app/components/Pages.tsx`). The view is in the address (`?view=live`), so back and shared links work.
 
 ## The live signal
