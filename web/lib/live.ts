@@ -10,6 +10,8 @@ export type Chat = { id: number; userId: string; name: string; text: string; at:
 export type Leader = { rank: number; id: string; name: string; points: number; exact: number; attempts: number };
 export type Prediction = { run: number; innings: number; over: number; bucket: string; points: number | null; actual: number | null };
 export type OverDone = { run: number; innings: number; over: number; runs: number; wickets: number; bucket: string };
+export type Votes = { choice: TeamCode | null; votes: Record<TeamCode, number> };
+export type Emoji = "heart" | "clap" | "fire" | "cheer";
 export type Link = "connecting" | "catching" | "live" | "offline";
 
 export type State = {
@@ -29,9 +31,13 @@ export type State = {
   /** Places gained (or lost, below zero) since the over before. */
   moved: Record<string, number>;
   mine: Prediction[];
+  /** This device's vote and everyone's. Missing until the server has answered. */
+  vote?: Votes;
+  watching: number;
+  reactions: Record<Emoji, number>;
 };
 
-const EMPTY: State = { link: "connecting", running: true, balls: [], event: 0, chat: [], leaders: [], moved: {}, mine: [] };
+const EMPTY: State = { link: "connecting", running: true, balls: [], event: 0, chat: [], leaders: [], moved: {}, mine: [], watching: 0, reactions: { heart: 0, clap: 0, fire: 0, cheer: 0 } };
 const SEEN = "krikbuzz-seen";
 let state = EMPTY;
 const listeners = new Set<() => void>();
@@ -100,7 +106,9 @@ type Message =
   | { type: "commentary"; ballSeq: number; text: string; by: "ai" }
   | ({ type: "over" } & OverDone)
   | { type: "leaderboard"; leaders: Leader[] }
-  | { type: "chat"; message: Chat };
+  | { type: "chat"; message: Chat }
+  | { type: "votes"; votes: Votes["votes"] }
+  | { type: "room"; watching: number; reactions: State["reactions"] };
 
 function receive(m: Message) {
   switch (m.type) {
@@ -132,8 +140,14 @@ function receive(m: Message) {
       void api<{ messages: Chat[] }>("GET", "/matches/demo/chat").then((r) => set({ chat: r.messages }), () => {});
       void api<{ leaderboard: Leader[] }>("GET", "/matches/demo/leaderboard").then((r) => set({ leaders: r.leaderboard }), () => {});
       void loadMine();
+      void api<Votes>("GET", "/matches/demo/vote").then((vote) => set({ vote }), () => {});
       return;
     }
+    case "room":
+      return set({ watching: m.watching, reactions: m.reactions });
+    case "votes":
+      if (state.vote) set({ vote: { ...state.vote, votes: m.votes } });
+      return;
     case "status":
       return set({ running: m.running });
     case "commentary":
@@ -148,6 +162,9 @@ function receive(m: Message) {
       if (!state.chat.some((c) => c.id === m.message.id)) set({ chat: [...state.chat, m.message].slice(-80) });
   }
 }
+
+export const castVote = async (team: TeamCode) => set({ vote: await api<Votes>("POST", "/matches/demo/vote", { team }) });
+export const react = (emoji: Emoji) => api("POST", "/matches/demo/reactions", { emoji });
 
 export async function loadMine() {
   if (!getSession()) return set({ mine: [] });

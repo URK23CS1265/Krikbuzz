@@ -16,7 +16,7 @@ function To({ href, children }: { href: string; children: string }) {
 
 export default function Home() {
   return (
-    <main className="backdrop"><div className="phone home">
+    <main><div className="phone home">
       <h1>Krikbuzz screens</h1>
       <p className="text-quiet">The live match runs on the server. The creator tools below are prototypes with their own sample match, kept in this browser.</p>
       {screens.map(([name, href, states]) => (

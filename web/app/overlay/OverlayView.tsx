@@ -2,13 +2,20 @@
 import { useSearchParams } from "next/navigation";
 import { chase, oversText, summarize, type Moment } from "@/lib/cricket";
 import { useFresh, useLive, useMoment } from "@/lib/local";
-import { away, home, target, votes } from "@/lib/match";
+import { useLive as useServer } from "@/lib/live";
+import { away, home, target } from "@/lib/match";
 import { OverStrip, SupportBar } from "../components/cricket";
 import { Lane, Scene } from "../components/Game";
 
 // Plain CSS on purpose: an OBS browser source needs a transparent page and fixed geometry.
 // Every size is in 1920-wide design pixels, so the preview scales with its frame.
 const u = (n: number) => `calc(${n} * 100vw / 1920)`;
+
+/** Real votes, from the live server. */
+function Support() {
+  const { vote } = useServer();
+  return vote ? <SupportBar votes={vote.votes} /> : null;
+}
 
 export function OverlayView() {
   const q = useSearchParams();
@@ -52,7 +59,7 @@ export function OverlayView() {
       {support && !moment && (
         <div className="box" style={{ right: u(48), bottom: u(330), width: u(640), padding: u(24), borderRadius: u(22) }}>
           <p className="font-bold">Fan support</p>
-          <SupportBar homeVotes={votes.home} awayVotes={votes.away} />
+          <Support />
         </div>
       )}
 

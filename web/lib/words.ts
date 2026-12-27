@@ -5,6 +5,8 @@ import { usePrefs, type Lang } from "./prefs.ts";
 const n = (x: number, one: string) => `${x} ${one}${x === 1 ? "" : "s"}`;
 
 const en = {
+  votes: (x: number): string => n(x, "vote"),
+  today: "Today", vote: "Vote", creators: "Creators", me: "Me",
   live: "Live", scorecard: "Scorecard", predict: "Predict", chat: "Chat", ask: "Ask",
   need: (r: number, b: number): string => `Need ${n(r, "run")} from ${n(b, "ball")}`,
   target: (t: number): string => `Target ${t}`,
@@ -42,6 +44,8 @@ const en = {
 };
 type Words = typeof en;
 const ta: Words = {
+  votes: (x) => `${x} வாக்குகள்`,
+  today: "இன்று", vote: "வாக்கு", creators: "சேனல்", me: "நான்",
   live: "நேரலை", scorecard: "ஸ்கோர்", predict: "கணிப்பு", chat: "அரட்டை", ask: "கேள்",
   need: (r, b) => `${b} பந்துகளில் ${r} ரன்கள் தேவை`,
   target: (t) => `இலக்கு ${t}`,
@@ -78,6 +82,8 @@ const ta: Words = {
   motion: "அசைவுகள்", on: "இயக்கு", off: "நிறுத்து", watch: "நேரலை பார்", newer: "புதியவை", older: "பழையவை",
 };
 const tg: Words = {
+  votes: (x) => n(x, "vote"),
+  today: "Innaiku", vote: "Vote", creators: "Creators", me: "Naan",
   live: "Live", scorecard: "Score", predict: "Guess", chat: "Chat", ask: "Kelu",
   need: (r, b) => `${b} ball-la ${r} runs venum`,
   target: (t) => `Target ${t}`,

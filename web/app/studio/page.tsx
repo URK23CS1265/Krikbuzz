@@ -24,7 +24,7 @@ export default function Studio() {
   const src = `/overlay?${query}`;
 
   return (
-    <main className="backdrop min-h-dvh mx-auto grid max-w-[1500px] gap-4 p-4 lg:grid-cols-[340px_1fr] lg:gap-6 lg:p-8">
+    <main className="min-h-dvh mx-auto grid max-w-[1500px] gap-4 p-4 lg:grid-cols-[340px_1fr] lg:gap-6 lg:p-8">
       <section className="panel grid content-start gap-4">
         <h1>Creator controls</h1>
         <label className="grid gap-1 font-semibold">

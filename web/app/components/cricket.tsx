@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ballLabel, byOver, isLegal, momentOf, share, type Ball } from "@/lib/cricket";
-import { away, home } from "@/lib/match";
+import { away, home, type TeamCode } from "@/lib/match";
 import { useWords } from "@/lib/words";
 
 const tileKind = (b: Ball) => momentOf(b) ?? (!isLegal(b) ? "extra" : b.runs ? "run" : "");
@@ -46,7 +46,7 @@ export function OverBalls({ balls, fresh }: { balls: Ball[]; fresh?: number }) {
   );
 }
 
-/** One bar per over: taller means more runs, a red dot is a batter out. The scorecard has the same in words. */
+/** One bar per over: taller means more runs, a red dot is a batter out. The Overs screen has the same in words. */
 export function OverBars({ balls }: { balls: Ball[] }) {
   const w = useWords();
   const [at, setAt] = useState<number>();
@@ -70,8 +70,9 @@ export function OverBars({ balls }: { balls: Ball[] }) {
 }
 
 /** "Fan support" is a count of accepted votes, never a chance of winning. */
-export function SupportBar({ homeVotes, awayVotes, showTotal = true }: { homeVotes: number; awayVotes: number; showTotal?: boolean }) {
-  const pct = share(homeVotes, awayVotes);
+export function SupportBar({ votes }: { votes: Record<TeamCode, number> }) {
+  const w = useWords();
+  const pct = share(votes.VAI, votes.MEL);
   if (!pct) return <p className="font-semibold">Voting open. No votes yet.</p>;
   return (
     <div>
@@ -83,7 +84,7 @@ export function SupportBar({ homeVotes, awayVotes, showTotal = true }: { homeVot
         <span style={{ width: `${pct[0]}%`, background: home.colour }} />
         <span style={{ width: `${pct[1]}%`, background: away.colour }} />
       </div>
-      {showTotal && <p className="num mt-1 text-sm">{(homeVotes + awayVotes).toLocaleString("en-IN")} votes</p>}
+      <p className="num mt-1 text-sm">{w.votes(votes.VAI + votes.MEL)}</p>
     </div>
   );
 }
