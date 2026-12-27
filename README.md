@@ -1,6 +1,9 @@
 # Krikbuzz Live
 
-A live cricket score that updates itself. Five tabs: Today (score, schedule, points table), Live room (chat, reactions, history, Ask, the big moment), Vote, Creators and Me (account, recap, alerts). Fans can predict the runs in each over, climb a leaderboard, chat, and ask questions about the match.
+Open the live match to see the score, current over, batters and bowler. Switch between Commentary, Scorecard, Chat and Ask the match. Predict the next over and follow the leaderboard beside the score on desktop or use Predict on mobile. Today, Creators and Me hold the extras.
+
+In browsers with speech recognition, the microphone in Ask fills an editable draft. Check the names and press Ask to send. The browser may process audio through its speech service. Use localhost or HTTPS and allow microphone access. Typed questions work independently of speech recognition.
+
 The match is simulated with made-up teams and players, and starts again when it ends.
 
 ## Run it
@@ -20,6 +23,8 @@ npm --prefix web start
 Open http://localhost:3100. `/screens` lists the creator tools, which are still prototypes. `npm --prefix web run dev` runs it with live reload.
 
 To be a match admin or to turn on AI, copy `web/.env.example` to `web/.env` and fill it in. The file is ignored by Git.
+For Meta, set `META_API_KEY` and optionally `META_MODEL` (default `muse-ember-1.1`). Meta takes priority when both providers are configured. Only match facts, submitted questions and chat text are sent to the configured provider.
+
 For Claude: `ant auth login` and `ANTHROPIC_PROFILE=default`, or set `ANTHROPIC_API_KEY` (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
 
 ## Test it
@@ -44,8 +49,8 @@ One Node process serves the website, the API and the live connection (`web/serve
 1. The simulator bowls a ball every 2.5 seconds. The ball is stored first, then sent to everyone, so what fans see is always on record.
 2. Each ball has a number, `seq`, that only goes up. A phone that drops out reconnects with the last number it saw and receives everything after it, in order, before live balls continue.
 3. Predictions and balls lock the same database row, so a prediction can't slip in after an over starts.
-4. Claude is optional. It writes one commentary line per ball, reads questions and checks chat. Each line is checked against the ball before it is shown. A fixed template appears first and stays if Claude is slow, wrong or off.
-5. For Ask, Claude only chooses which lookup answers the question. Code works out the answer from the stored balls.
+4. Meta or Claude is optional. It writes one commentary line per ball, reads questions and checks chat. Each line is checked against the ball before it is shown. A fixed template appears first and stays if the provider is slow, wrong or off.
+5. For Ask, the model only chooses which lookup answers the question. Code works out the answer from the stored balls.
 
 | Address | Who | What |
 |---|---|---|
@@ -66,12 +71,19 @@ One Node process serves the website, the API and the live connection (`web/serve
 
 Also: `GET /api/me`, `POST /api/auth/logout`, and `GET` for one match, your predictions and recent chat. Errors are `{"error": "..."}`. The demo match id is `demo`.
 
+## Walkthrough checks
+
+- **Replay.** Disconnect a browser, wait for several balls, then reconnect. In `web/server/match.ts`, `join` registers the socket first, buffers incoming balls during the database read and sends both lists in order. It skips any sequence already sent. Replay is limited to retained matches.
+- **Grounding.** Ask for the top scorer, then ask about a future winner. The server uses stored balls to compute the answer. Commentary starts with a template and only changes when an AI line passes the checks in `web/server/ai.ts`. These checks reject known mismatches but cannot prove every generated statement correct.
+- **AI readiness.** Check the startup log for Meta or Claude and watch for the AI label on commentary. By default the server budgets 500 commentary requests per UTC day per process while viewers are connected and two concurrent requests. At 2.5 seconds per ball, a full day could require 34,560 requests. Review provider capacity and cost before changing `AI_COMMENTARY_PER_DAY`. Without credentials the demo uses templates, rule-based questions and local moderation.
+- **100,000 fans.** Start by measuring outbound bandwidth, socket backpressure, event loop delay and replay load during reconnects. The single process handles every socket. To scale, elect one simulator, publish committed deliveries to multiple WebSocket workers, share rate limits and keep ordered database replay for gaps. Repeat the 50-client test against the deployed URL to include network latency.
+
 ## Put it online
 
 It needs a host that keeps a Node process running and allows WebSockets, plus PostgreSQL. Run one copy only (see limits).
 
 - Folder `web`, build `npm ci --include=dev && npm run build`, start `npm start`, health check `/api/health`
-- Settings: `NODE_ENV=production`, `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ANTHROPIC_API_KEY` if you want AI. The host sets `PORT`.
+- Settings: `NODE_ENV=production`, `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `META_API_KEY` or `ANTHROPIC_API_KEY` for AI. The host sets `PORT`.
 
 ## Known limits
 

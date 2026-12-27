@@ -1,7 +1,7 @@
 // npm run dev / npm start: the site, the API and the live socket on one port.
 import { mkdirSync } from "node:fs";
 import next from "next";
-import { claude } from "./ai.ts";
+import { createAI } from "./ai.ts";
 import { createApp } from "./app.ts";
 import { openDb } from "./db.ts";
 
@@ -19,7 +19,7 @@ if (!process.env.DATABASE_URL) {
   mkdirSync(".data", { recursive: true });
 }
 const db = await openDb(process.env.DATABASE_URL, ".data/pg");
-const ai = claude();
+const ai = createAI();
 
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 if (ADMIN_PASSWORD && ADMIN_PASSWORD.length < 8) throw new Error("ADMIN_PASSWORD needs at least 8 characters.");
@@ -34,7 +34,7 @@ const { server, close } = await createApp({
   admin: ADMIN_EMAIL && ADMIN_PASSWORD ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } : undefined,
   pages: site.getRequestHandler(),
 });
-server.listen(port, () => console.log(`Krikbuzz on http://localhost:${port} (database: ${process.env.DATABASE_URL ? "PostgreSQL" : "embedded"}, AI: ${ai ? "Claude" : "off, using templates"}, admin: ${ADMIN_EMAIL ? "set" : "not set"})`));
+server.listen(port, () => console.log(`Krikbuzz on http://localhost:${port} (database: ${process.env.DATABASE_URL ? "PostgreSQL" : "embedded"}, AI: ${ai ? (process.env.META_API_KEY ? "Meta" : "Claude") : "off, using templates"}, admin: ${ADMIN_EMAIL ? "set" : "not set"})`));
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, async () => {

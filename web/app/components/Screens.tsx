@@ -122,8 +122,8 @@ function RunsByOver() {
   );
 }
 
-export function VoteScreen({ signIn, closed }: { signIn: () => void; closed?: boolean }) {
-  const [part, setPart] = useState<"vote" | "predict">("vote");
+export function VoteScreen({ signIn, closed, initial = "vote" }: { initial?: "vote" | "predict"; signIn: () => void; closed?: boolean }) {
+  const [part, setPart] = useState<"vote" | "predict">(initial);
   const [standings, setStandings] = useState(false);
   const p = usePick(signIn);
   return (

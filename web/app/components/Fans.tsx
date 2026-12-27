@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
 import { Input } from "@openuidev/react-ui/Input";
-import { loadMine, openOver, read, useLive } from "@/lib/live";
+import { loadMine, openOver, useLive } from "@/lib/live";
 import { api, useSession } from "@/lib/session";
 import { ENGLISH, useWords } from "@/lib/words";
+import { Dictate } from "./Dictate";
 import { Pages, Segments } from "./Pages";
 
 type Props = { signIn: () => void };
@@ -41,7 +42,7 @@ export function Predict({ p }: { p: ReturnType<typeof usePick> }) {
   const { balls, link } = useLive();
   return (
     <section className="card predict">
-      <p className="label">Predict, next over</p>
+      <p className="label">Next over prediction</p>
       {p.open ? (
         <>
           <h2 className="question">{w.howMany(p.open.over)}</h2>
@@ -95,7 +96,7 @@ const time = (at: string) => new Date(at).toLocaleTimeString([], { hour: "numeri
 export function Chat({ signIn }: Props) {
   const w = useWords();
   const me = useSession()?.user;
-  const { chat, link, balls } = useLive();
+  const { chat, link } = useLive();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,22 +111,13 @@ export function Chat({ signIn }: Props) {
   return (
     <section className="panel fill">
       <h2>{w.chat}</h2>
-      {chat.length === 0 && balls.length === 0 ? <p className="flex-1 text-quiet">{w.noChat}</p> : (
+      {chat.length === 0 ? <p className="flex-1 text-quiet">{w.noChat}</p> : (
         <Pages end>
           <ol className="chat" aria-live="polite">
-            {[
-              ...read(balls).balls.map((b) => ({ at: b.at, ball: b, msg: undefined })),
-              ...chat.map((msg) => ({ at: msg.at, ball: undefined, msg })),
-            ].sort((a, b) => a.at.localeCompare(b.at)).map(({ ball: b, msg: m }) => b ? (
-              <li key={`ball-${b.seq}`} data-row className="call">
-                <i className={`num ${b.wicket ? "out" : b.runs === 4 || b.runs === 6 ? "big" : ""}`} aria-hidden>{b.wicket ? "W" : b.runs}</i>
-                <p><b>Commentary{b.commentaryBy === "ai" && <small> AI</small>}</b> <time className="num">{b.over - 1}.{b.ball}</time></p>
-                <span>{b.commentary ?? `${b.striker}, ${b.runs} off ${b.bowler}.`}</span>
-              </li>
-            ) : (
-              <li key={m!.id} data-row className={m!.userId === me?.id ? "mine" : ""}>
-                <p><b>{m!.userId === me?.id ? w.you : m!.name}</b> <time dateTime={m!.at}>{time(m!.at)}</time></p>
-                <span>{m!.text}</span>
+            {chat.map((m) => (
+              <li key={m.id} data-row className={m.userId === me?.id ? "mine" : ""}>
+                <p><b>{m.userId === me?.id ? w.you : m.name}</b> <time dateTime={m.at}>{time(m.at)}</time></p>
+                <span>{m.text}</span>
               </li>
             ))}
           </ol>
@@ -175,6 +167,7 @@ export function Ask({ asked, setAsked }: { asked: Asked[]; setAsked: React.Dispa
       <div className="suggested">{w.q.map((q, i) => <button key={q} disabled={waiting} onClick={() => void ask(q, ENGLISH.q[i])}>{q}</button>)}</div>
       <form className="say" onSubmit={(e) => { e.preventDefault(); void ask(draft); }}>
         <Input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={300} aria-label={w.askHint} placeholder={w.askHint} size="large" />
+        <Dictate disabled={!!waiting} onText={setDraft} />
         <Button type="submit" size="large" disabled={waiting}>{w.askBtn}</Button>
       </form>
     </section>

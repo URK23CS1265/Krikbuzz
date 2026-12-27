@@ -94,20 +94,3 @@ export function Dialogs({ open, setOpen }: { open: Dialog; setOpen: (d: Dialog) 
     </>
   );
 }
-
-/** The first visit: choose a language and a team, then watch. An account is only needed to predict and chat. */
-export function Welcome({ signIn }: { signIn: () => void }) {
-  const w = useWords();
-  return (
-    <section className="welcome glass" aria-label="Welcome">
-      <h1>Krikbuzz Live</h1>
-      <p>{TEAMS[0][1]} v {TEAMS[1][1]}. Every ball appears by itself, so there is nothing to refresh.</p>
-      <Choices />
-      <div className="grid gap-2">
-        <Button size="large" onClick={() => setPrefs({ welcomed: true })}>{w.watch}</Button>
-        <Button size="large" variant="tertiary" onClick={() => { setPrefs({ welcomed: true }); signIn(); }}>{w.signIn}</Button>
-      </div>
-      <p className="text-sm text-quiet">You only need an account to predict and chat. This is a simulated match with made-up teams and players.</p>
-    </section>
-  );
-}

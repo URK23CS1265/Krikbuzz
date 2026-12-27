@@ -8,4 +8,4 @@ export function goTo(id: string) {
   history.pushState(null, "", `?${next}`);
 }
 
-export const useView = () => useSearchParams().get("view") ?? "today";
+export const useView = () => useSearchParams().get("view") ?? "live";

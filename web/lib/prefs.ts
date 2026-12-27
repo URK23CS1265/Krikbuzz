@@ -3,11 +3,9 @@ import { useSyncExternalStore } from "react";
 import type { TeamCode } from "./match.ts";
 
 export type Lang = "en" | "ta" | "tg";
-export type Prefs = { lang: Lang; team?: TeamCode; still: boolean; welcomed: boolean };
+export type Prefs = { lang: Lang; team?: TeamCode; still: boolean };
 const KEY = "krikbuzz-prefs";
-const fallback: Prefs = { lang: "en", still: false, welcomed: false };
-/** Used while the page loads, so returning fans never see the welcome flash past. */
-const loading: Prefs = { ...fallback, welcomed: true };
+const fallback: Prefs = { lang: "en", still: false };
 let prefs: Prefs | undefined;
 const listeners = new Set<() => void>();
 
@@ -16,7 +14,7 @@ export function getPrefs(): Prefs {
   prefs = fallback;
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (v && ["en", "ta", "tg"].includes(v.lang)) prefs = { lang: v.lang, team: v.team === "VAI" || v.team === "MEL" ? v.team : undefined, still: v.still === true, welcomed: v.welcomed === true };
+    if (v && ["en", "ta", "tg"].includes(v.lang)) prefs = { lang: v.lang, team: v.team === "VAI" || v.team === "MEL" ? v.team : undefined, still: v.still === true };
   } catch {
     // Damaged or blocked storage: start with the usual settings.
   }
@@ -35,4 +33,4 @@ const watch = (fn: () => void) => {
   listeners.add(fn);
   return () => void listeners.delete(fn);
 };
-export const usePrefs = () => useSyncExternalStore(watch, getPrefs, () => loading);
+export const usePrefs = () => useSyncExternalStore(watch, getPrefs, () => fallback);

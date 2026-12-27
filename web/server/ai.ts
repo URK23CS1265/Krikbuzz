@@ -1,4 +1,4 @@
-// Claude writes commentary, reads questions and judges chat. The match works fully without it.
+// The selected provider writes commentary, reads questions and judges chat. The match works fully without it.
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -39,10 +39,11 @@ const LINE = z.object({ line: z.string() });
 const PICK = z.object({ lookup: z.enum(LOOKUPS), player: z.enum(PLAYERS as [string, ...string[]]).nullable(), over: z.number().nullable() });
 const VERDICT = z.object({ allowed: z.boolean() });
 
-export function claude(options: { model?: string; dailyLines?: number } = {}): Ai | undefined {
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && !process.env.ANTHROPIC_PROFILE) return undefined;
-  const client = new Anthropic({ maxRetries: 0 });
-  const model = options.model ?? process.env.CLAUDE_MODEL ?? "claude-opus-5-6";
+export function createAI(options: { model?: string; dailyLines?: number } = {}): Ai | undefined {
+  const meta = process.env.META_API_KEY;
+  if (!meta && !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && !process.env.ANTHROPIC_PROFILE) return undefined;
+  const client = meta ? undefined : new Anthropic({ maxRetries: 0 });
+  const model = options.model ?? (meta ? process.env.META_MODEL ?? "muse-ember-1.1" : process.env.CLAUDE_MODEL ?? "claude-opus-5-6");
   const dailyLines = options.dailyLines ?? Number(process.env.AI_COMMENTARY_PER_DAY ?? 500);
   let day = "";
   let used = 0;
@@ -50,6 +51,27 @@ export function claude(options: { model?: string; dailyLines?: number } = {}): A
 
   async function ask<T extends z.ZodType>(schema: T, system: string, user: string, timeout: number): Promise<z.infer<T> | undefined> {
     try {
+      if (!client) {
+        const json = z.toJSONSchema(schema);
+        delete json.$schema;
+        const response = await fetch("https://api.meta.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${meta}`, "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(timeout),
+          body: JSON.stringify({
+            model, reasoning_effort: "low",
+            messages: [{ role: "system", content: system }, { role: "user", content: user }],
+            response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema: json } },
+          }),
+        });
+        if (!response.ok) {
+          console.warn("Meta request failed", response.status);
+          return undefined;
+        }
+        const choice = (await response.json()).choices?.[0];
+        if (choice?.finish_reason !== "stop") return undefined;
+        return schema.safeParse(JSON.parse(choice.message.content)).data;
+      }
       const r = await client.messages.parse(
         { model, max_tokens: 2000, system, messages: [{ role: "user", content: user }], output_config: { effort: "low", format: zodOutputFormat(schema) } },
         { timeout },
@@ -60,7 +82,7 @@ export function claude(options: { model?: string; dailyLines?: number } = {}): A
       if (e instanceof Anthropic.AuthenticationError) console.error("Claude rejected the API key; using templates.");
       else if (e instanceof Anthropic.RateLimitError) console.warn("Claude is rate limited; using templates.");
       else if (e instanceof Anthropic.APIError) console.warn(`Claude call failed (${e.status ?? "no reply"}); using templates.`);
-      else console.warn("Claude reply was unusable; using templates.");
+      else console.warn("AI reply was unusable; using templates.");
       return undefined;
     }
   }

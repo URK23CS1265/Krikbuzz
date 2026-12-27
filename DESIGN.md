@@ -5,31 +5,17 @@ How to run and test it: [README](README.md). `/screens` lists every screen.
 
 Where it came from: [the Pinterest study](docs/pinterest-study.md).
 
-## Look
+## Match centre
 
-White and cream, navy for the score, teal for what is selected, a warm red for the one main button, a darker red for wickets.
-A four, six or wicket still takes the whole screen. The CSS is in `web/app/fan.css` (app) and `web/app/globals.css` (the rest).
+The default view is a broadcast scoreboard. A navy stadium backdrop frames the score, the batting side and the chase equation. The over strip and player figures sit immediately below. White panels on cool grey separate live data from fan actions. Teal marks the active view. Anek Tamil uses tabular figures for the score and regular text for commentary. Spacing follows a 4px rhythm.
 
-## Phone, tablet and PC
+At desktop widths the left column carries the score and match views. The right column holds the next prediction and live standings. On phones the same controls follow the feed and the bottom Predict shortcut opens the next over. Fans can scroll through commentary separately from chat. The scorecard, chat and Ask retain their own paged lists.
 
-The menu is a bottom bar on phones, a side rail from 640px and a top bar from 1024px. The page never scrolls; long lists
-turn pages (`web/app/components/Pages.tsx`). The view is in the address (`?view=live`), so back and shared links work.
+The address tracks each view, including `?view=chat` and `?view=ask`. Team, language and motion preferences live in Settings. A fan can follow the match without creating an account.
 
-## The live signal
+## Motion
 
-The ball keeps turning as it travels between the stumps, leaving a trail.
-The server connection decides whether it moves: it stops when the match is paused or the phone is offline, and the header says which.
-Each new ball slams its tile into the over strip, and the header says how long ago the score changed.
-
-## Quiet, then loud
-
-Most of the time the page is light and the navy score card is the strongest thing on it.
-Only a 4, a 6 or a wicket is loud: it takes the whole Live screen for two seconds (`Takeover` in `web/app/components/Game.tsx`): the ball races along the ground for a four, climbs towards you for a six, or breaks the stumps.
-Runs are green with a huge 4 or 6. A wicket is red with a huge OUT over the broken stumps. The batter's name and the new score are always on it.
-
-- It is gone before the next ball, and clicks pass through it, so the menu keeps working.
-- On Scorecard, Predict, Chat and Ask it plays only on the small screen at the top, so nobody is interrupted while typing or choosing.
-- People who turn animations off, or ask their device for less motion, get a still picture.
+The current over marks a new ball as it arrives. Live plays fours, sixes and wickets inside the stadium panel. Full-screen celebrations are reserved for Today and intentional replays from Highlights. A wicket never covers a prediction or chat draft on Live.
 
 ## Floating score
 
@@ -41,7 +27,7 @@ It stays above other apps while the browser is open or minimised. Closing the ta
 - Score outranks voting everywhere. Fan support steps aside while a FOUR, SIX or OUT plays.
 - Voting shows two equal team buttons and no percentages until the vote is in.
 - "Fan support" is accepted votes, never a winning chance. No fake starter votes.
-- Every chase score comes from one delivery list (`web/lib/cricket.ts`). Votes are fixed samples.
+- Every chase score comes from one delivery list (`web/lib/cricket.ts`). Fan votes come from the match API.
 - Visible keyboard focus, reduced motion, no sound.
 
 ## Not designed yet

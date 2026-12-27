@@ -2,19 +2,19 @@
 import { useEffect, useState } from "react";
 import { Button } from "@openuidev/react-ui/Button";
 import { Modal } from "@openuidev/react-ui/Modal";
-import { momentOf, oversText, runRate } from "@/lib/cricket";
+import { oversText, runRate } from "@/lib/cricket";
 import { caughtUp, react, read, useLive, useMoment, type Emoji, type State, type View } from "@/lib/live";
 import { usePrefs } from "@/lib/prefs";
 import { fixtures, MATCH_LINE, TOSS } from "@/lib/sample";
 import { useSession } from "@/lib/session";
 import { useWords } from "@/lib/words";
-import { Dialogs, Welcome, type Dialog } from "./Account";
-import { OverBalls, SupportBar } from "./cricket";
-import { Ask, bucketText, Chat, type Asked } from "./Fans";
+import { Dialogs, type Dialog } from "./Account";
+import { SupportBar } from "./cricket";
+import { type Asked } from "./Fans";
 import { BigScreen, FloatButton, Lane, Takeover } from "./Game";
 import { goTo, useView } from "./Menu";
 import { Pages, Segments } from "./Pages";
-import { Scorecard } from "./Scorecard";
+import { MatchCentre } from "./MatchCentre";
 import { Creators, Me, Moment, Recap, Schedule, Table, VoteScreen } from "./Screens";
 
 // shortcut: the words on these newer screens are English only; add them to lib/words.ts once a Tamil speaker has checked the rest.
@@ -32,16 +32,17 @@ const TAB: Record<string, Tab> = { today: "today", live: "live", scorecard: "liv
 
 function Nav({ tab, tools, onPick }: { tab: Tab; tools: React.ReactNode; onPick: () => void }) {
   const w = useWords();
-  const names: Record<Tab, string> = { today: w.today, live: w.live, vote: w.vote, creators: w.creators, me: w.me };
+  const names: Record<Tab, string> = { today: w.today, live: w.live, vote: w.predict, creators: w.creators, me: w.me };
   return (
     <nav className="nav" aria-label="Main menu">
-      <a className="brand" href="?view=today" onClick={(e) => { e.preventDefault(); onPick(); goTo("today"); }}>Krikbuzz</a>
-      {(Object.keys(ICONS) as Tab[]).map((id) => (
-        <a key={id} href={`?view=${id}`} aria-current={tab === id ? "page" : undefined} onClick={(e) => {
+      <a className="brand" href="?view=live" onClick={(e) => { e.preventDefault(); onPick(); goTo("live"); }}>Krikbuzz</a>
+      {(["live", "today", "vote", "creators", "me"] as Tab[]).map((id) => (
+        <a key={id} href={`?view=${id === "vote" ? "predict" : id}`} aria-current={tab === id ? "page" : undefined} onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return;
           e.preventDefault();
           onPick();
-          goTo(id);
+          goTo(id === "vote" ? "predict" : id);
+          window.scrollTo(0, 0);
         }}>
           <svg viewBox="0 0 24 24" aria-hidden>{ICONS[id]}</svg><span>{names[id]}</span>
         </a>
@@ -127,63 +128,6 @@ export function Reactions({ m }: { m: State }) {
   );
 }
 
-/** The words for the latest ball, or how the over just went. */
-function Commentary({ m, v }: { m: State; v: View }) {
-  const w = useWords();
-  const last = m.balls.at(-1);
-  if (!last) return null;
-  const o = m.overDone;
-  const mine = o && m.mine.find((p) => p.run === o.run && p.innings === o.innings && p.over === o.over);
-  return (
-    <p className="commentary" aria-live="off">
-      {m.lastResult && v.innings === 1 && v.summary.legal < 6 ? <><b>{m.lastResult}.</b> The next match has started.</>
-        : o && m.event - o.event < 2 ? <><b>{w.over(o.over)}: {w.sum(o.runs, o.wickets)}.</b> {mine?.points != null && `${w.yourPick}: ${bucketText(w, mine.bucket)}, +${mine.points}`}</>
-        : <>{last.commentary}{last.commentaryBy === "ai" && <small title="Written by AI from this ball's record">AI</small>}</>}
-    </p>
-  );
-}
-
-/** The last few balls on a line, newest at the right. */
-function Timeline({ v }: { v: View }) {
-  return (
-    <ol className="timeline" aria-label="Last five balls">
-      {v.balls.slice(-5).map((b) => <li key={b.seq}><span className="num">{b.over - 1}.{b.ball}</span><i aria-hidden /><b className="num">{b.wicket ? "W" : b.runs}</b></li>)}
-    </ol>
-  );
-}
-
-function ThisOver({ m, v }: { m: State; v: View }) {
-  const w = useWords();
-  const s = v.summary;
-  return (
-    <section className={`card over-card ${m.balls.length ? "" : "invisible"}`}>
-      <div className="over-line"><h2>{w.thisOver}</h2><OverBalls balls={s.thisOver} fresh={m.event ? m.balls.at(-1)?.seq : undefined} /></div>
-      <Commentary m={m} v={v} />
-      <dl>
-        {[s.striker, s.nonStriker].map((b, i) => <div key={b.name}><dt>{b.name}{i === 0 ? " *" : ""}</dt><dd className="num">{b.runs} ({b.balls})</dd></div>)}
-        {s.bowler && <div><dt>{s.bowler.name} bowling</dt><dd className="num">{s.bowler.wickets}/{s.bowler.runs}</dd></div>}
-      </dl>
-      <dl className="rates">
-        <div><dt>Run rate</dt><dd className="num">{s.legal ? runRate(s.runs, s.legal).toFixed(2) : "–"}</dd></div>
-        {!!s.need && s.ballsLeft > 0 ? <div><dt>Required rate</dt><dd className="num">{runRate(s.need, s.ballsLeft).toFixed(2)}</dd></div>
-          : <div><dt>Balls left</dt><dd className="num">{s.ballsLeft}</dd></div>}
-      </dl>
-    </section>
-  );
-}
-
-function TopMoment({ v }: { v: View }) {
-  const ball = v.balls.findLast((b) => momentOf(b));
-  const kind = ball && momentOf(ball);
-  return (
-    <button type="button" className={`card top-moment ${kind ?? ""}`} onClick={() => goTo("moment")}>
-      <b>Top moment</b>
-      <span>{!ball ? "The first four, six or wicket shows up here" : kind === "out" ? `${ball.striker} is out` : `${ball.striker}'s ${kind}`}</span>
-      {ball && <em>Replay ›</em>}
-    </button>
-  );
-}
-
 function Missed({ m }: { m: State }) {
   const w = useWords();
   const last = m.balls.at(-1);
@@ -262,11 +206,12 @@ export function FanApp() {
   }, [moment?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dialogs = <Dialogs open={dialog} setOpen={setDialog} />;
-  if (!prefs.welcomed) return <div className="app centred"><Welcome signIn={signIn} />{dialogs}</div>;
 
-  const playing = replay ?? moment;
+
+  const playing = replay ?? (tab === "today" ? moment : undefined);
   const headButtons = (
     <>
+      {!me && <button className="login-link" onClick={signIn}>{w.signIn}</button>}
       <FloatButton />
       <button className="round" aria-label={w.settings} title={w.settings} onClick={() => setDialog("settings")}>{me ? <b aria-hidden>{[...me.name][0].toUpperCase()}</b> : <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.6M12 18.4V21M3 12h2.6M18.4 12H21M5.6 5.6l1.9 1.9M16.5 16.5l1.9 1.9M5.6 18.4l1.9-1.9M16.5 7.5l1.9-1.9" /></svg>}</button>
     </>
@@ -277,15 +222,6 @@ export function FanApp() {
       <div className="head-buttons">{headButtons}</div>
     </header>
   );
-  const tools = (
-    <div className="tools">
-      {([["live", "Room"], ["scorecard", "History"], ["ask", "Ask"], ["moment", "Moment"]] as const).map(([id, text]) => (
-        <button key={id} type="button" aria-current={(view === "chat" ? "live" : view) === id ? "page" : undefined} onClick={() => goTo(id)}>{text}</button>
-      ))}
-      <button type="button" onClick={() => setOuts(true)}>Wickets</button>
-    </div>
-  );
-
   return (
     <div lang={prefs.lang === "ta" ? "ta" : "en"} className="app">
       <Nav tab={tab} tools={headButtons} onPick={() => setPart("match")} />
@@ -332,33 +268,12 @@ export function FanApp() {
         ))}
 
         {tab === "live" && (
-          <>
-            {tools}
-            {view === "scorecard" ? <Scorecard />
-              : view === "ask" ? <Ask asked={asked} setAsked={setAsked} />
-              : view === "moment" ? <Moment replay={(kind, score) => { setReplay({ kind, score, id: performance.now() }); setTimeout(() => setReplay(undefined), 2200); }} />
-              : (
-                <div className="room">
-                  <div className="room-score">
-                    <ScoreCard m={m} v={v} moment={moment}><Timeline v={v} /></ScoreCard>
-                    <Missed m={m} />
-                    <Reactions m={m} />
-                    <ThisOver m={m} v={v} />
-                    <TopMoment v={v} />
-                  </div>
-                  <Chat signIn={signIn} />
-                  <aside className="room-side">
-                    <div className="card watching"><h2>Watching together</h2><p><b className="huge num">{m.watching}</b> connected now</p></div>
-                    <div className="card"><h2>Quick reactions</h2><Reactions m={m} /></div>
-                    <TopMoment v={v} />
-                    <div className="card manners"><h2>Room manners</h2><p>Be kind. Back your team without putting others down.</p></div>
-                  </aside>
-                </div>
-              )}
-          </>
+          <MatchCentre m={m} v={v} view={view} signIn={signIn} asked={asked} setAsked={setAsked}
+            wickets={() => setOuts(true)} missed={<Missed m={m} />} reactions={<Reactions m={m} />}
+            moment={<Moment replay={(kind, score) => { setReplay({ kind, score, id: performance.now() }); setTimeout(() => setReplay(undefined), 2200); }} />} />
         )}
 
-        {tab === "vote" && <>{header("Vote + Predict", "Have your say. No spoiling the room.")}<VoteScreen signIn={signIn} /></>}
+        {tab === "vote" && <>{header("Vote + Predict", "Have your say. No spoiling the room.")}<VoteScreen signIn={signIn} initial={view === "predict" ? "predict" : "vote"} /></>}
         {tab === "creators" && <>{header("Creator Room", "Rooms in your language. Supporters recognised.", "phone-head")}<Creators moment={moment} /></>}
         {tab === "me" && (view === "recap" ? <Recap /> : <>{header(me ? me.name : "You", "Your account")}<Me open={setDialog} /></>)}
       </main>
