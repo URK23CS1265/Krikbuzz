@@ -1,6 +1,7 @@
 // The API and the live socket. Nothing here knows about Next.js, so tests can run it alone.
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { waitUntil } from "@vercel/functions";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
@@ -195,6 +196,8 @@ export async function createApp(o: Options): Promise<{ server: Server; demo: Mat
     const reason = rules(text) ?? ((await ai?.allows(text)) === false ? "That message isn't suitable for this chat, so it wasn't sent." : undefined);
     if (reason) throw new Fail(422, reason);
     res.status(201).json({ message: await m.say(user, text) });
+    // After the fan's own message is on screen; waitUntil keeps a hosted function alive until the reply is stored.
+    waitUntil(m.reply(text).catch((e) => console.warn("Chat reply failed", e instanceof Error ? e.message : e)));
   });
 
   api.post("/matches/:id/ask", async (req, res) => {

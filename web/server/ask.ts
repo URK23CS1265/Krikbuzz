@@ -146,6 +146,15 @@ export function answer(match: Match, pick: Lookup): string {
   }
 }
 
+/** What the chat AI may quote: today's score, the over, the last ball and the leaders, all worked out by code. */
+export function chatFacts(match: Match): string {
+  const lookups = ["score", "target_and_need", "this_over", "last_ball", "batting_now", "top_scorer", "wickets"] as const;
+  return [...new Set(lookups.map((lookup) => answer(match, { lookup })))].join(" ");
+}
+
+/** Without AI, only a line that asks something (with ?, or a question word and no !) is answered, so "what a six!" gets no reply. */
+export const looksLikeQuestion = (text: string) => /\?/.test(text) || (!/!/.test(text) && /^\s*(what|whats|who|whos|how|which|tell|enna|evlo|evalavu|yaaru|yaar|yaru)\b/i.test(text));
+
 function overs(legal: number) {
   const [o, b] = [Math.floor(legal / 6), legal % 6];
   return [o ? s(o, "over") : "", b ? s(b, "ball") : ""].filter(Boolean).join(" and ") || "0 overs";

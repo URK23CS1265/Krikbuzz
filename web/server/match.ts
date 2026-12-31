@@ -1,11 +1,15 @@
 // One live match: bowls, stores, settles predictions, and keeps every connected fan in step.
+import { randomBytes } from "node:crypto";
 import type { WebSocket } from "ws";
 import { isLegal, summarize } from "../lib/cricket.ts";
 import { teams, type TeamCode } from "../lib/match.ts";
 import type { Ai } from "./ai.ts";
+import { answer, chatFacts, looksLikeQuestion, pickByWords } from "./ask.ts";
+import { hashPassword } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { ballFacts, nextBall, openOver, position, sides, templateLine, type LiveBall } from "../lib/simulator.ts";
 
+const BOT_ID = "00000000-0000-4000-8000-00000000a111";
 export const BUCKETS = ["0-5", "6-10", "11+"] as const;
 export const bucketOf = (runs: number) => (runs <= 5 ? 0 : runs <= 10 ? 1 : 2);
 const KEEP_RUNS = 6; // the demo loops for ever, so balls of older matches are removed. Points are kept.
@@ -432,6 +436,24 @@ export class Match {
     const message = { id: row.id, userId: user.id, name: user.name, text, at: new Date(row.at).toISOString() };
     if (!this.shared) this.send({ type: "chat", message });
     return message;
+  }
+
+  private botReady = false;
+
+  /** Krikbuzz AI answers a fan in the chat. It is stored like any message, so every worker and screen shows it. */
+  async reply(text: string) {
+    let line = await this.ai?.reply(text, chatFacts(this));
+    if (!line && looksLikeQuestion(text)) {
+      const pick = pickByWords(text);
+      if (pick.lookup !== "none") line = answer(this, pick);
+    }
+    if (!line) return;
+    if (!this.botReady) {
+      // A fixed id and an address nobody can sign up with, and a password nobody knows; fans can't take the name (see allowedName).
+      await this.db.query("insert into users (id, email, name, pass) values ($1, 'krikbuzz-ai', 'Krikbuzz AI', $2) on conflict do nothing", [BOT_ID, await hashPassword(randomBytes(32).toString("hex"))]);
+      this.botReady = true;
+    }
+    return this.say({ id: BOT_ID, name: "Krikbuzz AI" }, line);
   }
 
   async chat() {

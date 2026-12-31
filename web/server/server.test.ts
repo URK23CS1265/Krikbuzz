@@ -6,7 +6,7 @@ import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import WebSocket from "ws";
 import { byOver, isLegal, summarize } from "../lib/cricket.ts";
 import { teams } from "../lib/match.ts";
-import { grounded, type Ai } from "./ai.ts";
+import { grounded, groundedReply, type Ai } from "./ai.ts";
 import { createApp } from "./app.ts";
 import { openDb, type Db } from "./db.ts";
 import { Match } from "./match.ts";
@@ -25,6 +25,7 @@ const ai: Ai & { delay: number; line?: string } = {
   },
   async pick() { return undefined; },
   async allows(text) { return !/subtle insult/.test(text); },
+  async reply(text) { return /ask-ai/.test(text) ? "Good over, that is the match so far." : undefined; },
 };
 
 async function boot() {
@@ -219,6 +220,42 @@ test("chat: sign-in, five in ten seconds, abuse blocked, cricket allowed, everyo
   const shown = (await call("GET", "/matches/demo/chat")).body.messages.map((m: { text: string }) => m.text);
   assert.deepEqual(shown, ["Bumrah killed him", "Semma over da!", "another fan is fine"]);
   w.socket.close();
+});
+
+test("chat: Krikbuzz AI answers fans in the chat, by AI or by the record, and stays quiet on plain talk", async () => {
+  const f = await fan("chitra");
+  const say = (text: string) => call("POST", "/matches/demo/chat", { text }, f.token);
+  const lastTwo = async () => (await call("GET", "/matches/demo/chat")).body.messages.slice(-2) as { name: string; text: string; userId: string }[];
+  const settle = async (ok: () => Promise<boolean>) => { for (let i = 0; i < 300 && !(await ok()); i++) await new Promise((r) => setTimeout(r, 10)); assert.ok(await ok(), "timed out waiting for the reply"); };
+  const w = watch(await lastSeq());
+  await w.live();
+
+  assert.equal((await say("ask-ai how is it going")).status, 201); // the AI writes this one
+  await settle(async () => (await lastTwo())[1]?.name === "Krikbuzz AI");
+  assert.equal((await lastTwo())[1].text, "Good over, that is the match so far.");
+
+  assert.equal((await say("What is the score?")).status, 201); // no AI line: answered from the record, as Ask does
+  await settle(async () => (await lastTwo())[1]?.text.startsWith("Melur Kings are") || (await lastTwo())[1]?.text.includes("first ball"));
+  assert.equal((await lastTwo())[1].name, "Krikbuzz AI");
+
+  const before = (await call("GET", "/matches/demo/chat")).body.messages.length;
+  assert.equal((await say("what a six!")).status, 201); // plain talk, nothing to answer
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await call("GET", "/matches/demo/chat")).body.messages.length, before + 1);
+
+  await w.until(() => w.all.filter((m) => m.type === "chat" && (m.message as { name: string }).name === "Krikbuzz AI").length === 2); // reaches live screens
+  w.socket.close();
+  assert.equal((await call("POST", "/auth/signup", { email: "fake@test.dev", password: "password-1", name: "Krikbuzz AI" })).status, 400); // fans can't pose as it
+  assert.ok([400, 401].includes((await call("POST", "/auth/login", { email: "krikbuzz-ai", password: "password-1" })).status)); // nobody can sign in as it
+});
+
+test("chat replies keep to the facts: no new numbers or names, no links", () => {
+  const facts = "Melur Kings are 58/3 after 7 overs and 5 balls. Ganesh is facing on 16.";
+  assert.ok(groundedReply("Melur Kings are 58/3, Ganesh is on 16.", facts, "score?"));
+  assert.ok(!groundedReply("Melur Kings need 120 to win.", facts, "score?")); // 120 is not a fact
+  assert.ok(!groundedReply("Kumar will hit a six next.", facts, "score?")); // a player the facts do not name
+  assert.ok(!groundedReply("See www.win.bet for tips", facts, "score?"));
+  assert.ok(!groundedReply("x".repeat(300), facts, "score?"));
 });
 
 test("rules: abuse in English, Tamil and Tanglish, but not cricket talk", () => {
