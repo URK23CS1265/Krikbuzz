@@ -629,7 +629,7 @@
 
 @layer utilities {
   /* Ask: before the first question, the suggestions are the screen. */
-  .app .panel:not(:has(.chat)) > .flex-1 { display: none; }
+  .app .panel:has(> .suggested):not(:has(.chat)) > .flex-1 { display: none; }
   .app .panel:not(:has(.chat)) > .suggested { flex: 1; min-height: 0; margin-block: 8px; grid-auto-rows: minmax(44px, 1fr); }
   .app .panel:not(:has(.chat)) > .suggested button { font-size: 17px; }
   .app main.screen-scorecard > :last-child { flex: 1; min-height: 0; }

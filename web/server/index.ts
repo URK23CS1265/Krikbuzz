@@ -1,5 +1,6 @@
 // npm run dev / npm start: the site, the API and the live socket on one port.
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 import next from "next";
 import { createAI } from "./ai.ts";
 import { createApp } from "./app.ts";
@@ -23,7 +24,10 @@ const ai = createAI();
 
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 if (ADMIN_PASSWORD && ADMIN_PASSWORD.length < 8) throw new Error("ADMIN_PASSWORD needs at least 8 characters.");
-const site = next({ dev, port });
+// Next.js closes any socket whose address matches a page or route, and app/ws/route.ts (for Vercel) matches /ws.
+// So it listens on this stand-in, and only its own live-reload sockets are passed on to it.
+const nextSockets = createServer();
+const site = next({ dev, port, httpServer: nextSockets });
 await site.prepare();
 
 const { server, close } = await createApp({
@@ -33,6 +37,9 @@ const { server, close } = await createApp({
   everyMs: Math.max(Math.min(Number(process.env.BALL_EVERY_MS) || 2500, 2900), 500),
   admin: ADMIN_EMAIL && ADMIN_PASSWORD ? { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } : undefined,
   pages: site.getRequestHandler(),
+});
+if (dev) server.on("upgrade", (req, socket, head) => {
+  if (!/^\/ws(\?|$)/.test(req.url ?? "")) nextSockets.emit("upgrade", req, socket, head);
 });
 server.listen(port, () => console.log(`Krikbuzz on http://localhost:${port} (database: ${process.env.DATABASE_URL ? "PostgreSQL" : "embedded"}, AI: ${ai ? (process.env.META_API_KEY ? "Meta" : "Claude") : "off, using templates"}, admin: ${ADMIN_EMAIL ? "set" : "not set"})`));
 
